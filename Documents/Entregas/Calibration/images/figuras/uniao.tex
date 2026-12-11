@@ -1,0 +1,63 @@
+% OS DOIS APARELHOS, OS DIÁRIOS COM host E time, AS DUAS ETAPAS DO SALVAR E O data.csv QUE A CALIBRAÇÃO LÊ
+\begin{tikzpicture}[x=1bp, y=1bp, line cap=round, line join=round]
+    \useasboundingbox (0, 0) rectangle (515.78, -184);
+    \tikzset{
+        seta/.style={purple, line width=1bp, -{Latex[length=4.5bp]}},
+        num/.style={inner sep=0, anchor=base west, font=\tipo{6}{7}\ttfamily\color{ink}},
+        cab/.style={inner sep=0, anchor=base west, font=\tipo{6}{7}\ttfamily\bfseries\color{white}}
+    }
+    \newcommand{\cartaoAparelho}[5]{%
+        \fill[line, rounded corners=4bp] (0, #1) rectangle (118, #1 - 70);
+        \fill[purple, rounded corners=4bp] (0, #1) rectangle (118, #1 - 8);
+        \fill[white, rounded corners=3bp] (0.75, #1 - 2.25) rectangle (117.25, #1 - 69.25);
+        \node[inner sep=0, anchor=base west] at (8, #1 - 17) {\rotb{#2}};
+        \node[inner sep=0, anchor=base west] at (8, #1 - 30) {\rot{#3}};
+        \node[inner sep=0, anchor=base west] at (8, #1 - 41) {\rot{#4}};
+        \node[inner sep=0, anchor=base west] at (8, #1 - 57) {\tipo{6.2}{7}\ttfamily\color{deep}#5};
+    }
+    \newcommand{\diario}[5]{%
+        \node[inner sep=0, anchor=base west] at (152, #1) {\tipo{6.6}{8}\ttfamily\bfseries\color{deep}#2};
+        \fill[deep] (152, #1 - 5) rectangle (300, #1 - 17);
+        \node[cab] at (158, #1 - 13.5) {host};
+        \node[cab] at (200, #1 - 13.5) {time};
+        \node[cab] at (242, #1 - 13.5) {pitch};
+        \node[cab] at (284, #1 - 13.5) {…};
+        \fill[zebra] (152, #1 - 27) rectangle (300, #1 - 37);
+        \draw[line, line width=0.75bp] (152, #1 - 17) rectangle (300, #1 - 47);
+        \foreach \row [count=\i] in {#3, #4, #5} \node[num] at (158, #1 - 15 - 10*\i) {\row};
+    }
+
+    \foreach \x/\t in {0/Aparelhos, 152/Gravando, 330/Ao salvar, 452/Resultado} \node[texto] at (\x, 0) {\painel{\t}};
+
+    \cartaoAparelho{-18}{Measure MRU}{LIST · 200 Hz · 460800 bps}{relógio do MRU}{[time,pitch,roll,…]}
+    \cartaoAparelho{-110}{Plataforma}{LIST · 200 Hz · 460800 bps}{relógio da placa, encoders}{[time,pitch,roll]}
+    \draw[seta] (118, -53) -- (150, -53);
+    \draw[seta] (118, -145) -- (150, -145);
+    \node[inner sep=0, anchor=base] at (134, -49) {\rot{RS-422}};
+    \node[inner sep=0, anchor=base] at (134, -141) {\rot{USB}};
+
+    \diario{-30}{target.journal.csv}{12.4183~~11.9950~~-3.21}{12.4183~~12.0000~~-3.30}{12.4291~~12.0050~~-3.39}
+    \diario{-122}{reference.journal.csv}{12.4162~~15.2100~~-3.204}{12.4209~~15.2150~~-3.294}{12.4262~~15.2200~~-3.384}
+    \node[inner sep=0, anchor=base west] at (152, -88) {\caixa{148bp}{\rot{\cod{host}: hora do PC na chegada · \cod{time}: relógio do aparelho}}};
+
+    \fill[soft, rounded corners=4bp] (330, -22) rectangle (430, -84);
+    \fill[soft, rounded corners=4bp] (330, -114) rectangle (430, -176);
+    \foreach \y/\n/\t/\s in {-22/1/{Relógio do PC}/{reta pelo menor atraso de cada janela de 10 s, um aparelho por vez}, -114/2/{Mesa no MRU}/{spline da mesa lida nos instantes de cada amostra do MRU}} {
+        \fill[purple] (343, \y - 15) circle (6.75bp);
+        \node[inner sep=0] at (343, \y - 15) {\tipo{7.5}{8}\bfseries\color{white}\n};
+        \node[inner sep=0, anchor=base west] at (354, \y - 18) {\rotb{\t}};
+        \node[inner sep=0, anchor=north west] at (338, \y - 27) {\caixa{86bp}{\rot{\s}}};
+    }
+    \draw[seta] (300, -60) -- (328, -53);
+    \draw[seta] (300, -152) to[out=0, in=-120] (338, -86);
+    \draw[seta] (380, -84) -- (380, -112);
+
+    \fill[line] (452, -58) -- (502, -58) -- (515, -71) -- (515, -150) -- (452, -150) -- cycle;
+    \fill[white] (452.75, -58.75) -- (501.7, -58.75) -- (514.25, -71.3) -- (514.25, -149.25) -- (452.75, -149.25) -- cycle;
+    \fill[line] (502, -58) -- (502, -71) -- (515, -71) -- cycle;
+    \node[inner sep=0, anchor=base west] at (459, -82) {\tipo{7.5}{9}\ttfamily\bfseries\color{deep}data.csv};
+    \foreach \t [count=\i] in {time, static, target\_*, ref\_*} \node[inner sep=0, anchor=base west] at (459, -86 - 12*\i) {\tipo{6.2}{7}\ttfamily\color{muted}\t};
+    \draw[seta] (430, -145) -- (450, -128);
+    \node[inner sep=0, anchor=base] at (483.5, -164) {\rot{a Calibração lê}};
+    \node[inner sep=0, anchor=base] at (483.5, -174) {\rot{só este arquivo}};
+\end{tikzpicture}

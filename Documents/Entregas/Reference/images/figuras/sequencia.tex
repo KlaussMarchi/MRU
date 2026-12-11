@@ -1,0 +1,40 @@
+% A CONVERSA DO MRU MONITOR COM A PLATAFORMA, DA CONEXÃO AO FIM DO ENSAIO: COMANDOS EM ROXO, RESPOSTAS EM VERDE-ÁGUA
+\begin{tikzpicture}[x=1bp, y=1bp, line cap=round, line join=round]
+    \useasboundingbox (0, 0) rectangle (515.78, -248);
+    \tikzset{
+        vai/.style={purple, line width=0.9bp, -{Latex[length=4bp]}},
+        volta/.style={teal, line width=0.9bp, -{Latex[length=4bp]}},
+        msg/.style={inner sep=0, anchor=base, font=\tipo{6.8}{8}\ttfamily\color{ink}}
+    }
+    \newcommand{\vai}[2]{\draw[vai] (150, #1) -- (406, #1); \node[msg] at (278, #1 + 3) {#2};}
+    \newcommand{\volta}[2]{\draw[volta] (406, #1) -- (150, #1); \node[msg] at (278, #1 + 3) {#2};}
+
+    \foreach \a/\b in {-34/-72, -110/-134, -176/-210} \fill[zebra] (0, \a) rectangle (515.78, \b);
+    \foreach \y/\t/\s in {-50/Conexão/{a cada porta}, -88/Identificação/{é a plataforma}, -120/Homing/{sozinha, ao ligar}, -153/Stream/{fica ligado}, -191/Gravar/{botão do app}, -225/Parar/{fim do ensaio}} {
+        \node[inner sep=0, anchor=base west] at (8, \y) {\rotb{\t}};
+        \node[inner sep=0, anchor=base west] at (8, \y - 10) {\rot{\s}};
+    }
+
+    \fill[deep, rounded corners=3bp] (100, -4) rectangle (200, -26);
+    \fill[deep, rounded corners=3bp] (356, -4) rectangle (456, -26);
+    \node[inner sep=0, anchor=base] at (150, -18) {\tipo{7.5}{9}\bfseries\color{white}MRU Monitor};
+    \node[inner sep=0, anchor=base] at (406, -18) {\tipo{7.5}{9}\bfseries\color{white}Plataforma};
+    \draw[line, line width=1.2bp] (150, -26) -- (150, -244) (406, -26) -- (406, -244);
+
+    \vai{-48}{\$ackoneledge!}
+    \volta{-64}{\$MICACK!}
+    \vai{-86}{\$status!}
+    \volta{-102}{\{"device":"reference", "stage":"homing", …\}}
+    \volta{-124}{\$HOMED!}
+    \vai{-146}{\$stream\_start!}
+    \foreach \y in {-160, -164, -168} \draw[teal, line width=0.6bp, -{Latex[length=3bp]}] (406, \y) -- (150, \y);
+    \node[msg] at (278, -157) {[time,pitch,roll] · 200 por segundo};
+    \vai{-188}{\$motion\_start!}
+    \volta{-202}{\$OK:motion\_start!}
+    \vai{-222}{\$motion\_stop!}
+    \volta{-236}{\$OK:motion\_stop!}
+
+    \node[inner sep=0, anchor=base west] at (420, -191) {\caixa{92bp}{\rot{ou \cod{\$ERROR:homing!} e o app avisa}}};
+    \node[inner sep=0, anchor=base west] at (420, -167) {\caixa{92bp}{\rot{no relógio da placa}}};
+    \node[inner sep=0, anchor=base west] at (420, -88) {\caixa{92bp}{\rot{o MRU diz \cod{"device":"imu"}}}};
+\end{tikzpicture}

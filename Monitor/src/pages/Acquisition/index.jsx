@@ -25,7 +25,7 @@ const MODES = [
 const PROTOCOLS = [{value: 1, label: 'LIST (recomendado)'}, {value: 0, label: 'JSON'}]
 const WINDOWS   = [{value: 30, label: '30 s'}, {value: 60, label: '1 min'}, {value: 300, label: '5 min'}]
 const NAMES     = {table: 'plataforma', debug: 'debug (o próprio MRU)'}
-const PHASES    = [{label: 'parado', mark: '', start: 0, end: 20}, {label: 'pitch', start: 20, end: 120}, {label: 'roll', start: 120, end: 220}, {label: 'repouso', start: 220, end: 320}]    // O PROGRAMA DO Table.ino DEPOIS DOS STILL s PARADOS
+const PHASES    = [{label: 'parado', mark: '', start: 0, end: 20}, {label: 'pitch', start: 20, end: 120}, {label: 'roll', start: 120, end: 220}, {label: 'repouso', start: 220, end: 320}]    // O PROGRAMA DA PLATAFORMA DEPOIS DO $motion_start!: STILL s PARADA E AS TRÊS ETAPAS
 const MINIMUM   = PHASES[PHASES.length - 1].end
 
 
@@ -82,7 +82,8 @@ export default function AcquisitionPage(){
     const stream      = flowing ? `${LAYOUTS[mru.layout]?.label ?? '?'} · ${mru.format?.toUpperCase()} · ${Math.round(mru.rate)} Hz` : null
     const prepared    = flowing && mru.layout == 'scale' && mru.rate > 150    // O QUE O MODO AQUISIÇÃO ENTREGA E O PIPELINE DE CALIBRAÇÃO ESPERA
     const current     = prepared ? 'calibration' : MODES.find(item => flowing && item.key != 'calibration' && item.layout == mru.layout)?.key
-    const homing      = Boolean(table) && !(table.rate > 0)    // PLATAFORMA ABERTA E MUDA AINDA ESTÁ NO HOMING: O start SE PERDERIA
+    const stage       = links.table.status?.stage
+    const homing      = Boolean(table) && (['homing', 'fault'].includes(stage) || !(table.rate > 0))    // NO HOMING OU EM FALHA A PLATAFORMA RECUSA O $motion_start!; MUDA, O STREAM NÃO CHEGOU
     const reference   = !prepared || homing ? null : table ? 'table' : debug ? 'debug' : null
     const calibration = reference != null
     const job         = jobs.session
@@ -96,20 +97,22 @@ export default function AcquisitionPage(){
 
     const tag = !prepared ? {tone: '', text: 'só na calibração'} :
                 reference ? {tone: 'ok', text: NAMES[reference]} :
-                            {tone: 'warn', text: homing ? 'no homing' : 'falta'}
+                            {tone: 'warn', text: stage == 'fault' ? 'em falha' : homing ? 'no homing' : 'falta'}
 
     const hint = !prepared  ? 'Para um ensaio de calibração, prepare o MRU em Calibração e conecte a plataforma.' :
-                 homing     ? 'A plataforma está conectada mas ainda não transmite: espere o homing terminar.' :
-                 !reference ? 'Conecte a plataforma (Table.ino, 115200 bps) ou use a referência em debug. Sem referência, grava só os dados.' : ''
+                 stage == 'fault' ? 'A plataforma parou num fim de curso: confira a mesa e envie $home! pelo terminal dela.' :
+                 homing     ? 'A plataforma está conectada mas ainda não está no nível: espere o homing terminar.' :
+                 !reference ? 'Conecte a plataforma de referência (460800 bps) ou use a referência em debug. Sem referência, grava só os dados.' : ''
 
     const plan = !calibration         ? `Salva ${stream ?? 'o que o MRU transmitir'} num CSV só com as colunas do stream.` :
-                 reference == 'table' ? `A plataforma recebe start: ${STILL} s parada, depois pitch, roll e repouso de 100 s cada. Pare depois de ${formatDuration(MINIMUM)}.` :
+                 reference == 'table' ? `A plataforma recebe $motion_start!: ${STILL} s parada, depois pitch, roll e repouso de 100 s cada, medidos pelos encoders. Pare depois de ${formatDuration(MINIMUM)}.` :
                  link.simulated       ? `O MRU simulado faz o ciclo da plataforma e a referência sai dos ângulos dele, filtrados. Pare depois de ${formatDuration(MINIMUM)}.` :
                                         `A referência sai dos ângulos do próprio MRU, filtrados: deixe-o parado ${STILL} s e depois balance em pitch e em roll.`
 
-    const reason = !flowing && link.state == 'off' ? 'Conecte o MRU no alto da tela.' :
+    const reason = !flowing && ['off', 'waiting'].includes(link.state) ? 'Conecte o MRU no alto da tela.' :
                    !flowing                        ? 'O MRU não está transmitindo.' :
                    applying                        ? 'Esperando o MRU voltar no modo novo.' :
+                   stage == 'fault' && prepared    ? 'A plataforma está em falha: veja o aviso ao lado.' :
                    homing && prepared              ? 'Espere a plataforma terminar o homing.' :
                    badLimit                        ? 'Duração inválida: use, por exemplo, 48 ou 0,5.' : ''
 
@@ -149,6 +152,7 @@ export default function AcquisitionPage(){
             align: link.status?.align ?? null,
             mru: link.status,
             settings: link.settings,
+            platform: source == 'table' ? links.table.status ?? null : null,
             devices: {target: stats.mru ?? null, reference: source == 'table' ? stats.table ?? null : null},
             warnings: [
                 ...((stats.mru?.lost ?? 0) > 0 ? [`${stats.mru.lost} pacotes do MRU perdidos pelo salto no time`] : []),
@@ -457,7 +461,7 @@ export default function AcquisitionPage(){
                     </div>
                 </div>
 
-                <LiveChart lines={lines} unit={quantity.unit} digits={quantity.digits} seconds={view.seconds} empty={link.state == 'off' ? 'conecte o MRU no alto da tela' : 'o MRU não está transmitindo'}/>
+                <LiveChart lines={lines} unit={quantity.unit} digits={quantity.digits} seconds={view.seconds} empty={['off', 'waiting'].includes(link.state) ? 'conecte o MRU no alto da tela' : 'o MRU não está transmitindo'}/>
             </div>
 
             {confirmation}

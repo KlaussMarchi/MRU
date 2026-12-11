@@ -501,7 +501,7 @@ mod tests {
         let state = send_image(&device, get_image("v9.9.7", 30000, true), false);
         assert_eq!(state.status, "error");
         assert!(state.error.unwrap().contains("Flash Write Failed"));
-        assert_eq!(get_firmware(&device), "v1.0.9", "o que estava rodando continua");
+        assert_eq!(get_firmware(&device), "v1.1.0", "o que estava rodando continua");
         device.stop();
     }
 
@@ -510,7 +510,7 @@ mod tests {
         let (_rig, device) = get_device("", false);
         let state = send_image(&device, get_image("v9.9.6", 200000, true), true);
         assert_eq!(state.status, "cancelled");
-        assert_eq!(get_firmware(&device), "v1.0.9");
+        assert_eq!(get_firmware(&device), "v1.1.0");
         device.stop();
     }
 
@@ -532,7 +532,7 @@ mod tests {
         thread::sleep(Duration::from_millis(4000));
         assert_eq!(get_firmware(&device), "v9.9.5", "no começo ele roda");
         thread::sleep(Duration::from_millis(4000));
-        assert_eq!(get_firmware(&device), "v1.0.9", "caiu em prova: voltou sozinho");
+        assert_eq!(get_firmware(&device), "v1.1.0", "caiu em prova: voltou sozinho");
         let info = device.query_quiet("$diagnostics!", &["\"uptime\"".to_string()], Duration::from_secs(2)).unwrap();
         assert!(info.contains("\"rolled_back\":true"), "{info}");
         assert!(info.contains("\"reset\":\"panic\""), "{info}");
@@ -541,7 +541,7 @@ mod tests {
 
     #[test]
     fn o_binario_de_release_do_repositorio_passa() {
-        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../Hardware/Embedded/Main/build/esp32.esp32.esp32s3/Main.ino.bin");
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../Hardware/IMU/Main/build/esp32.esp32.esp32s3/Main.ino.bin");
         let (image, _) = inspect(path).unwrap();
         assert!(image.version.unwrap().starts_with('v'));
         assert!(image.size > 100000);

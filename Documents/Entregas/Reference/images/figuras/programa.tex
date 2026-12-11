@@ -1,0 +1,35 @@
+% DA ENERGIZAÇÃO AO CICLO: HOMING, ESPERA NO NÍVEL, E DEPOIS DO $motion_start! A PARADA E AS TRÊS ETAPAS DE 100 s
+\begin{tikzpicture}[x=1bp, y=1bp, line cap=round, line join=round]
+    \useasboundingbox (0, 0) rectangle (515.78, -88);
+    \tikzset{etapa/.style={inner sep=0, font=\tipo{7}{8.4}\bfseries\color{white}}}
+
+    \draw[pitch, line width=0.9bp] plot[domain=0:1, samples=240] ({120 + 120*\x}, {-11 + 7*sin(9*360*\x)});
+    \draw[roll, line width=0.9bp] plot[domain=0:1, samples=240] ({240 + 120*\x}, {-11 + 7*sin(9*360*\x)});
+    \draw[rest, line width=0.9bp] (360, -11) -- (480, -11);
+    \draw[amber, line width=0.9bp] (2, -4) -- (16, -18) -- (24, -6) -- (40, -11) -- (96, -11);
+
+    \fill[amber] (0, -24) rectangle (48, -46);
+    \fill[zebra] (48, -24) rectangle (96, -46);
+    \fill[idle] (96, -24) rectangle (120, -46);
+    \fill[pitch] (120, -24) rectangle (240, -46);
+    \fill[roll] (240, -24) rectangle (360, -46);
+    \fill[rest] (360, -24) rectangle (480, -46);
+    \draw[muted, line width=0.9bp, -{Latex[length=3.5bp]}] (484, -35) -- (512, -35);
+    \node[etapa] at (24, -35) {homing};
+    \node[inner sep=0] at (72, -35) {\tipo{6.4}{8}\color{muted}no nível};
+    \node[etapa] at (108, -35) {\tipo{6}{7}parada};
+    \node[etapa] at (180, -35) {PITCH ±15° · 100 s};
+    \node[etapa] at (300, -35) {ROLL ±15° · 100 s};
+    \node[etapa] at (420, -35) {REPOUSO · 100 s};
+    \node[inner sep=0, anchor=base east] at (515.78, -31) {\rot{repete}};
+
+    \foreach \x/\t in {120/0:20, 240/2:00, 360/3:40, 480/5:20} \node[inner sep=0, anchor=base] at (\x, -57) {\rot{\t}};
+    \node[inner sep=0, anchor=base west] at (0, -57) {\rot{liga}};
+    \node[inner sep=0, anchor=base] at (96, -57) {\rot{0:00}};
+    \draw[deep, line width=0.9bp] (48, -22) -- (48, -62) (96, -22) -- (96, -62);
+    \node[inner sep=0, anchor=base] at (48, -72) {\tipo{6.6}{8}\ttfamily\bfseries\color{deep}\$HOMED!};
+    \node[inner sep=0, anchor=base west] at (96, -72) {\tipo{6.6}{8}\ttfamily\bfseries\color{deep}\$motion\_start!};
+    \node[inner sep=0, anchor=base west] at (96, -84) {\rot{o MRU Monitor começa a gravar}};
+    \node[inner sep=0, anchor=base east] at (515.78, -72) {\tipo{6.6}{8}\bfseries\color{deep}ciclo completo: pode parar};
+    \node[inner sep=0, anchor=base east] at (515.78, -84) {\rot{o \cod{\$motion\_stop!} volta ao nível}};
+\end{tikzpicture}

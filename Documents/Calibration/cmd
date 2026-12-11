@@ -1,0 +1,1 @@
+google-chrome --headless --disable-gpu --no-sandbox --no-pdf-header-footer --virtual-time-budget=20000 --print-to-pdf=../calibration.pdf "file://$PWD/index.html"

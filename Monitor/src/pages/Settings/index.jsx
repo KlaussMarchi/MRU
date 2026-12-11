@@ -29,7 +29,7 @@ const FAULTS = [
 ]
 
 const SCENARIOS = [
-    {value: 'table', label: 'Sobre a plataforma', detail: 'O ciclo do Table.ino em repetição: 100 s de pitch, 100 s de roll e 100 s de repouso a 15° e 0,3 Hz, com o Kernel 0,3 m acima dos eixos. Ao gravar para calibração, a plataforma vai a zero, fica 20 s parada e recomeça o ciclo no mesmo instante do MRU; ao parar, volta a ciclar.'},
+    {value: 'table', label: 'Sobre a plataforma', detail: 'A plataforma de referência como o firmware Reference: faz o homing ao ligar e espera no nível, com o Kernel 0,3 m acima dos eixos. Ao gravar para calibração, ela recebe $motion_start!, fica 20 s parada e roda 100 s de pitch, 100 s de roll e 100 s de repouso a 15° e 0,3 Hz. Ao parar, volta ao nível. Para ver o MRU balançando fora da gravação, use Navio em ondas.'},
     {value: 'ship', label: 'Navio em ondas', detail: 'Roll de 6°, pitch de 2,5° e heave de 0,8 m em mar irregular, com o MRU a 12 m do centro de giro. Nunca fica parado: serve para Monitor e HMS.'},
     {value: 'still', label: 'Parado', detail: 'O MRU na bancada, só com ruído, viés e deriva térmica do Kernel.'}
 ]
@@ -98,7 +98,7 @@ export default function SettingsPage(){
                     </label>
 
                     <div className='Muted' style={{margin: '.5rem 0 .8rem 0'}}>
-                        Um MRU e uma plataforma fictícios nas portas <b>SIM0</b> e <b>SIM1</b>, nas listas e na busca automática. O MRU já sai transmitindo a <b>100 Hz em LIST a 115200 bps</b>, emula o firmware v1.0.9 e entrega o Kernel com o ruído, o viés e a deriva do ensaio real; baud errado vira lixo. A plataforma transmite a 100 Hz, como o Table.ino.
+                        Um MRU e uma plataforma fictícios nas portas <b>SIM0</b> e <b>SIM1</b>, nas listas e na busca automática. O MRU já sai transmitindo a <b>100 Hz em LIST a 115200 bps</b>, emula o firmware v1.1.0 e entrega o Kernel com o ruído, o viés e a deriva do ensaio real; baud errado vira lixo. A plataforma fala o protocolo do firmware Reference a <b>460800 bps</b>: faz o homing ao ligar, transmite a 200 Hz depois do $stream_start! e conta o tempo num cristal 40 ppm diferente do MRU, para a sincronização ter o que corrigir.
                     </div>
 
                     <div className='Label'>Movimento</div>

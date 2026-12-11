@@ -1,0 +1,17 @@
+% AS AMOSTRAS NO RELÓGIO DO APARELHO, A CHEGADA EM RAJADAS NO PC E O RESULTADO DA RETA: REGULAR E NO RELÓGIO DO PC
+\begin{tikzpicture}[x=1bp, y=1bp, line cap=round, line join=round]
+    \useasboundingbox (0, 0) rectangle (247.89, -104);
+    \fill[zebra, rounded corners=4bp] (0, 0) rectangle (247.89, -104);
+    \foreach \y/\a/\b in {-16/time/{no aparelho}, -50/host/{chegada no PC}, -84/{reta}/{no relógio do PC}} {
+        \node[inner sep=0, anchor=base west] at (8, \y) {\tipo{7}{8}\ttfamily\bfseries\color{deep}\a};
+        \node[inner sep=0, anchor=base west] at (8, \y - 10) {\rot{\b}};
+    }
+    \foreach \k in {0, ..., 11} {
+        \pgfmathsetmacro\g{int(\k/3)}
+        \pgfmathsetmacro\arrive{{108, 147, 177, 224}[\g]}
+        \draw[line, line width=0.6bp] (78 + 12*\k, -24) -- (\arrive, -42);
+        \draw[purple, line width=1.4bp] (78 + 12*\k, -10) -- (78 + 12*\k, -24);
+        \draw[purple, line width=1.4bp] (81 + 12*\k, -78) -- (81 + 12*\k, -92);
+    }
+    \foreach \x in {108, 147, 177, 224} \foreach \d in {0, 1, 2} \fill[amber] (\x, -45 - 4.2*\d) circle (1.9bp);
+\end{tikzpicture}

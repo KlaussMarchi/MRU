@@ -1,0 +1,286 @@
+.AppsPage .PageBody {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: start;
+}
+
+.AppsCard {
+    gap: .85rem;
+    max-height: 100%;
+}
+
+.AppsCard.AppsFocus {
+    border-color: var(--accent);
+    outline: 3px solid var(--accent-soft);
+}
+
+.AppsHead {
+    display: flex;
+    align-items: center;
+    gap: .8rem;
+    min-width: 0;
+}
+
+.AppsIcon {
+    display: grid;
+    place-items: center;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--accent), #1597ad);
+    color: #fff;
+    flex-shrink: 0;
+}
+
+.AppsIcon.kernel {
+    background: linear-gradient(135deg, var(--ink), #2d4c6d);
+}
+
+.AppsIcon svg {
+    width: 1.1rem;
+    height: 1.1rem;
+}
+
+.AppsTitle {
+    display: flex;
+    flex-direction: column;
+    gap: .05rem;
+    min-width: 0;
+    flex: 1;
+}
+
+.AppsTitle b {
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: -.01em;
+}
+
+.AppsTitle span {
+    color: var(--muted);
+    font-size: .78rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.AppsScroll {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    margin-right: -.45rem;
+    padding-right: .45rem;
+}
+
+.AppsLead {
+    margin: 0;
+    color: var(--muted);
+    font-size: .8rem;
+    line-height: 1.55;
+}
+
+.AppsSection {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: .4rem;
+}
+
+.AppsSection .Label {
+    margin: 0;
+}
+
+.AppsSection .LinkButton {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+}
+
+.AppsSection .LinkButton svg {
+    width: .7rem;
+    height: .7rem;
+}
+
+.AppsList {
+    display: flex;
+    flex-direction: column;
+    gap: .4rem;
+    flex-shrink: 0;
+}
+
+.AppsRow {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .55rem .7rem;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+    min-width: 0;
+    transition: border-color .15s, background .15s;
+}
+
+.AppsRow:hover {
+    border-color: #cfd4dc;
+}
+
+.AppsRowIcon {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 10px;
+    background: var(--soft);
+    color: var(--muted);
+    flex-shrink: 0;
+}
+
+.AppsRowIcon svg {
+    width: .9rem;
+    height: .9rem;
+}
+
+.AppsRowIcon.pdf {
+    background: var(--red-soft);
+    color: var(--red);
+}
+
+.AppsRowText {
+    display: flex;
+    flex-direction: column;
+    gap: .1rem;
+    min-width: 0;
+    flex: 1;
+}
+
+.AppsRowText b {
+    font-size: .84rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.AppsRowText span {
+    color: var(--muted);
+    font-size: .74rem;
+    line-height: 1.35;
+}
+
+.AppsRow.ready .AppsRowIcon { background: var(--green-soft); color: var(--green); }
+.AppsRow.swapped { border-color: #fedba8; background: var(--amber-soft); }
+.AppsRow.swapped .AppsRowIcon { background: #fff; color: var(--amber); }
+.AppsRow.missing { border-color: #f9c6c2; background: var(--red-soft); }
+.AppsRow.missing .AppsRowIcon { background: #fff; color: var(--red); }
+.AppsRow.attention { border-color: var(--accent); background: #f7fcfd; }
+.AppsRow.attention .AppsRowIcon { background: var(--accent-soft); color: var(--accent); }
+
+.AppsEmpty {
+    border: 1px dashed #d0d5dd;
+    border-radius: 12px;
+    padding: .8rem;
+    color: var(--muted);
+    font-size: .78rem;
+    text-align: center;
+}
+
+.AppsNotice {
+    flex-shrink: 0;
+    margin-top: .3rem;
+}
+
+.AppsNotice ol {
+    margin: .4rem 0 0 0;
+    padding-left: 1.2rem;
+}
+
+.AppsNotice li {
+    margin: .15rem 0;
+}
+
+.AppsHero {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: .75rem;
+    padding: .85rem .95rem;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #eef6f8, #f6f7fa);
+    border: 1px solid #dcebef;
+    flex-shrink: 0;
+}
+
+.AppsHero p {
+    margin: 0;
+    font-size: .8rem;
+    line-height: 1.55;
+    color: var(--text);
+}
+
+.AppsFacts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .45rem;
+    flex-shrink: 0;
+}
+
+.AppsFacts div {
+    display: flex;
+    flex-direction: column;
+    gap: .1rem;
+    padding: .5rem .65rem;
+    border-radius: 10px;
+    background: var(--soft);
+    min-width: 0;
+}
+
+.AppsFacts span {
+    font-size: .66rem;
+    font-weight: 550;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--muted);
+}
+
+.AppsFacts b {
+    font-size: .82rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.AppsSteps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: .35rem;
+    flex-shrink: 0;
+}
+
+.AppsSteps li {
+    display: flex;
+    align-items: flex-start;
+    gap: .6rem;
+    font-size: .79rem;
+    line-height: 1.45;
+    color: var(--text);
+}
+
+.AppsSteps li span {
+    display: grid;
+    place-items: center;
+    width: 1.3rem;
+    height: 1.3rem;
+    margin-top: .05rem;
+    border-radius: 7px;
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+    font-size: .7rem;
+    font-weight: 700;
+    flex-shrink: 0;
+}

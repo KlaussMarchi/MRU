@@ -37,7 +37,8 @@
     ],
     "resources": {
       "../Pipeline/": "Pipeline/",
-      "../../Hardware/Embedded/Main/build/esp32.esp32.esp32s3/Main.ino.bin": "Firmware/Main.ino.bin"
+      "../../Hardware/IMU/Main/build/esp32.esp32.esp32s3/Main.ino.bin": "Firmware/Main.ino.bin",
+      "apps/Kernel/Docs/": "apps/Kernel/Docs/"
     }
   }
 }

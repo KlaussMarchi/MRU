@@ -6,14 +6,14 @@ import { useDevice, useIssues } from '../../contexts/DeviceContext'
 import './styles.css'
 
 const HOLD    = 700    // ms QUE O PROBLEMA PRECISA DURAR PARA A FAIXA MUDAR OU SUMIR: O QUE PISCA NÃO EMPURRA A TELA
-const ACTIONS = {search: 'Procurar de novo', sync: 'Tentar de novo', restart: 'Reiniciar MRU', stream: 'Iniciar stream', firmware: 'Atualizar firmware'}
+const ACTIONS = {search: 'Procurar de novo', sync: 'Tentar de novo', restart: 'Reiniciar MRU', stream: 'Iniciar stream', firmware: 'Atualizar firmware', driver: 'Instalar o driver', repair: 'Consertar o driver', apps: 'Ver os drivers'}
 
 
 // O PROBLEMA MAIS GRAVE NUMA LINHA, EM TODAS AS TELAS, COM O QUE DÁ PARA FAZER; O RESTO FICA NOS DETALHES. ALTURA FIXA, ENTRA E SAI DESLIZANDO
 export default function HealthBanner(){
     const issues   = useIssues()
     const navigate = useNavigate()
-    const {connect, disconnect, sync, send, reboot, links, health} = useDevice()
+    const {connect, disconnect, sync, send, reboot, getChoice, links, health} = useDevice()
     const [open, setOpen]   = useState(false)
     const [shown, setShown] = useState(issues[0]?.key ?? null)
     const last = useRef(issues[0] ?? null)
@@ -34,9 +34,14 @@ export default function HealthBanner(){
             return navigate('/Device?tab=firmware')
         }
 
+        if(['driver', 'repair', 'apps'].includes(action)){
+            setOpen(false)
+            return navigate('/Apps', {state: {driver: action != 'apps'}})
+        }
+
         if(action == 'search'){
             await disconnect('mru')
-            return connect('mru')
+            return connect('mru', getChoice('mru'))
         }
 
         if(action == 'sync')
@@ -74,6 +79,7 @@ export default function HealthBanner(){
                             <div key={issue.key} className={`HealthItem ${issue.level}`}>
                                 <b>{issue.title}</b>
                                 <div>{issue.detail}</div>
+                                {issue.ports && <div className='HealthPorts'>{issue.ports.map(port => <div key={port.name}><span className='mono'>{port.name}</span><span>{port.text}</span></div>)}</div>}
                                 {issue.action && <div className='HealthAction'><AsyncButton small variant='light' text={ACTIONS[issue.action]} onClick={() => act(issue.action)}/></div>}
                             </div>
                         ))}

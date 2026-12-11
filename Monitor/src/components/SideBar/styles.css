@@ -202,3 +202,13 @@
         align-items: center;
     }
 }
+
+.SideBarContainer .ItemBadge {
+    width: .45rem;
+    height: .45rem;
+    margin-left: auto;
+    border-radius: 50%;
+    background: var(--red);
+    box-shadow: 0 0 0 3px var(--red-soft);
+    flex-shrink: 0;
+}

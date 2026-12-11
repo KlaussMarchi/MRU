@@ -1,0 +1,310 @@
+\documentclass[10pt]{article}
+
+\input{settings}
+\input{utils}
+\input{B - CABEÇALHO}
+\usetikzlibrary{arrows.meta}
+\AtBeginDocument{\shorthandoff{"}}    % AS ASPAS DO JSON FICAM ASPAS, NÃO ATALHO DO babel
+
+\hypersetup{pdftitle={Plataforma de Referência Measure}, pdfauthor={Measure Offshore}, hidelinks}
+
+% CARTÃO NUMERADO DO "COMO FUNCIONA": BORDA CLARA, FILETE ROXO NO ALTO E ALTURA FIXA
+\newcommand{\cartao}[3]{%
+    \begin{tikzpicture}[x=1bp, y=1bp]
+        \fill[line, rounded corners=4.5bp] (0, 0) rectangle (122.195, -66.75);
+        \begin{scope}
+            \clip (0, 0) rectangle (122.195, -2.25);
+            \fill[purple, rounded corners=4.5bp] (0, 0) rectangle (122.195, -66.75);
+        \end{scope}
+        \fill[white, rounded corners=3bp] (0.75, -2.25) rectangle (121.445, -66);
+        \node[inner sep=0, anchor=base west, text=ink] at (6.95, -21.94) {\tipo{10}{14.5}\bfseries{\fontsize{14bp}{20.3bp}\selectfont\color{purple}#1}~#2};
+        \node[texto] at (6.95, -27.8) {\caixa{108.295bp}{\tipo{8}{10.88}\color{muted}\strut#3\strut}};
+    \end{tikzpicture}%
+}
+
+% COLUNA DA FAIXA ESCURA DA CAPA
+\newcommand{\faixa}[3]{%
+    \node[inner sep=0, anchor=base] at (#1, -19.5) {\tipo{11}{14.85}\bfseries\color{mint}#2};
+    \node[inner sep=0, anchor=base] at (#1, -32.75) {\tipo{8}{10.8}\color{lilac}#3};
+}
+
+% TEXTOS DOS DESENHOS: RÓTULO, RÓTULO FORTE E TÍTULO DE PAINEL
+\newcommand{\rot}[1]{\tipo{6.6}{8.2}\color{muted}#1}
+\newcommand{\rotb}[1]{\tipo{7}{8.4}\bfseries\color{ink}#1}
+\newcommand{\painel}[1]{\tipo{7}{8.4}\bfseries\espacado{6}\color{deep}\MakeUppercase{#1}}
+
+% FIGURA DESENHADA AQUI MESMO, COM A LEGENDA DO DATASHEET
+\newcommand{\desenho}[4][0bp]{%
+    \bloco{#1}\makebox[\linewidth][c]{\input{images/figuras/#2}}%
+    \bloco{#3}{\tipo{8}{11.6}\color{muted}\centering\strut#4\strut\par}%
+}
+
+\begin{document}
+\normalsize
+
+% 1. CAPA
+\bloco{9.8bp}{\tipo{8}{8}\bfseries\espacado{10}\color{deep}\strut DATASHEET · REV. 1.0 · FIRMWARE REFERENCE v1.0.0\strut\par}
+\bloco{-17bp}%
+\begin{minipage}[t]{300bp}\vspace{0pt}
+    \bloco{25.7bp}{\tipo{27}{29.16}\bfseries\strut Plataforma de Referência Measure\strut\par}
+    \bloco{9.5bp}{\tipo{12}{16.5}\color{muted}\strut Mesa de dois eixos que move o MRU em pitch e roll e mede o ângulo real de cada eixo com encoders incrementais, a 200 Hz: a referência contra a qual cada Measure MRU é calibrado.\strut\par}
+\end{minipage}\hfill
+\begin{minipage}[t]{195.78bp}\vspace{0pt}%
+    \begin{tikzpicture}[x=1bp, y=1bp]
+        \clip[rounded corners=5bp] (0, 0) rectangle (195.78, -178.3);
+        \node[texto] at (0, 0) {\includegraphics[width=195.78bp]{images/mesa.jpg}};
+    \end{tikzpicture}%
+\end{minipage}\par
+
+\bloco{14bp}%
+\begin{tikzpicture}[x=1bp, y=1bp]
+    \fill[deep, rounded corners=4.5bp] (0, 0) rectangle (\linewidth, -46.05);
+    \faixa{53.8}{Pitch · Roll}{medidos por encoder}
+    \faixa{155.9}{0,018°}{por contagem do encoder}
+    \faixa{258}{200 Hz}{LIST para aquisição, JSON}
+    \faixa{360.1}{±15° · 0,3 Hz}{programa de calibração}
+    \faixa{462.2}{460800 bps}{protocolo do MRU}
+\end{tikzpicture}\par
+
+\bloco{17.95bp}%
+\colunas{246.75bp}{%
+    \secao[7.6bp]{1}{Visão geral}
+    \p{A \textbf{Plataforma de Referência} é a mesa de calibração do Measure MRU. Dois quadros em cardã inclinam o MRU em \textbf{\color{deep}pitch} e em \textbf{\color{deep}roll}, cada um com o seu motor de passo, e um \textbf{\color{deep}encoder incremental} em cada eixo mede o ângulo que a mesa realmente fez. A placa ESP32 da mesa lê os dois encoders no mesmo instante e envia os ângulos ao MRU Monitor.}
+    \marca[5bp]{Ângulo medido no eixo, não comandado: passo perdido e folga aparecem na medida.}
+    \marca{Resolução de 0,018°, lida 200 vezes por segundo por um timer.}
+    \marca{Homing automático nos fins de curso: o nível é o zero dos encoders.}
+    \marca{O mesmo protocolo do MRU: ACK, \cod{\$status!}, \cod{\$stream\_start!}, LIST e JSON.}
+}{246.75bp}{%
+    \secao[7.6bp]{2}{Papel na calibração}
+    \p{Calibrar é comparar o que o MRU diz com o que a mesa fez. O MRU Monitor grava os dois ao mesmo tempo, leva os dois relógios a um só e entrega ao pipeline uma linha por amostra do MRU com o ângulo da mesa naquele instante.}
+    \marca[5.25bp]{\textbf{Parada de 20 s:} o trecho estático, para viés e ruído.}
+    \marca{\textbf{Pitch e roll a 15° e 0,3 Hz:} fator de escala, eixos e atraso.}
+    \marca{\textbf{Repouso de 100 s:} a volta ao nível depois do balanço.}
+    \marca{\textbf{Rastreabilidade:} o \cod{\$status!} da mesa vai junto com a sessão gravada.}
+}
+
+\bloco{22.2bp}{\tipo{9}{13.05}\bfseries\espacado{5}\color{deep}\strut COMO FUNCIONA\strut\par}
+\bloco{5bp}%
+\cartao{1}{Homing}{Cada eixo vai ao fim de curso e recua até o nível, onde os encoders zeram.}\hspace{9bp}%
+\cartao{2}{Movimento}{Motores de passo seguem o programa: parada, pitch, roll e repouso.}\hspace{9bp}%
+\cartao{3}{Medição}{Encoders de 5000 pulsos em quadratura ×4 medem cada eixo a 200 Hz.}\hspace{9bp}%
+\cartao{4}{Saída}{\cod{[time,pitch,roll]} pela USB, no relógio da placa, para o MRU Monitor.}\par
+\newpage
+
+% 2. ESPECIFICAÇÕES
+\secao{3}{Especificações técnicas}
+\colunas{248.25bp}{%
+    \begin{especificacao}{colspec={Q[l, h, wd=76.85bp] Q[l, m, wd=154.9bp]}}
+        \grupo{Mecânica} & \\
+        Arranjo & Cardã de dois quadros: pitch no externo, roll no interno \\
+        Acionamento & Motor de passo por eixo, com correia e polia \\
+        Resolução do motor & 40 passos por grau no eixo \\
+        Velocidade & Até 200 °/s, aceleração 150 °/s² \\
+        Curso & ±40° comandados e fins de curso nos dois extremos \\
+        Carga & Measure MRU em pé, no centro do quadro interno \\
+        \grupo{Medição} & \\
+        Sensor & Encoder incremental no eixo, 1:1 \\
+        Pulsos & 5000 por volta, canais A e B em quadratura \\
+        Decodificação & ×4: 20 000 contagens por volta \\
+        Resolução & \textbf{0,018°} por contagem \\
+        Amostragem & \textbf{200 Hz}, os dois eixos no mesmo instante \\
+        Diagnóstico & Borda perdida contada e encoder × motor {\arimo ≤} 1° \\
+    \end{especificacao}
+}{248.25bp}{%
+    \begin{especificacao}{colspec={Q[l, h, wd=68.55bp] Q[l, m, wd=163.2bp]}}
+        \grupo{Programa de calibração} & \\
+        Parada & 20 s no nível, depois do \cod{\$motion\_start!} \\
+        Etapas & Pitch, roll e repouso, 100 s cada, em ciclo \\
+        Movimento & Senoide de \textbf{15°} a \textbf{0,3 Hz} \\
+        Rampa & Envelope em cosseno de 2 s nas pontas \\
+        Ensaio mínimo & 5 min 20 s: parada e um ciclo \\
+        \grupo{Eletrônica e comunicação} & \\
+        Controlador & ESP32 DevKit (ESP32 clássico) \\
+        Ligação & USB da placa (CP2102), \textbf{460800 bps} 8N1 \\
+        Protocolos & LIST (aquisição) e JSON (depuração) \\
+        Taxa de saída & 1 a 200 Hz, padrão 200 Hz \\
+        Relógio & \cod{time} no instante da leitura dos encoders \\
+        Firmware & Reference v1.0.0, mesmo protocolo do MRU \\
+    \end{especificacao}
+}
+\bloco{13.5bp}\begin{nota}\textbf{O ângulo de referência é o do encoder.} O motor de passo é comandado em malha aberta: se perder passo, a correia escorregar ou a redução tiver folga, o encoder mostra o ângulo real. O firmware compara os dois a cada \cod{\$check\_sensor!} e acusa o eixo que não seguiu o comando.\end{nota}
+\bloco{20bp}\secao[10.5bp]{4}{Mecânica}
+\desenho[2bp]{mecanica}{6bp}{\legenda{Figura 1 –} Vista de cima do cardã e um eixo em corte. O quadro externo gira no eixo de pitch, apoiado na base. O interno gira no eixo de roll, apoiado no externo. Cada eixo tem motor, polia, mancais, came com dois fins de curso e o encoder no próprio eixo.}
+\newpage
+
+% 3. ELETRÔNICA E ENCODER
+\secao{5}{Ligações elétricas}
+\desenho[0bp]{eletrica}{6bp}{\legenda{Figura 2 –} A placa ESP32 da mesa: dois drivers de passo (STEP e DIR), dois encoders (A e B com pull-up), quatro fins de curso normalmente fechados para o GND e a USB para o computador.}
+\bloco{12bp}%
+\colunas{248.25bp}{%
+    \begin{dados}{colspec={Q[l, h, wd=80bp] Q[l, m, wd=56bp] Q[l, m, wd=87.5bp]}}
+        Ligação & GPIO & Observação \\
+        Motor de pitch & 21 · 22 & STEP · DIR \\
+        Motor de roll & 18 · 19 & STEP · DIR \\
+        Encoder de pitch & 27 · 14 & A · B, interrupção \\
+        Encoder de roll & 13 · 4 & A · B, interrupção \\
+    \end{dados}
+}{248.25bp}{%
+    \begin{dados}{colspec={Q[l, h, wd=80bp] Q[l, m, wd=56bp] Q[l, m, wd=87.5bp]}}
+        Ligação & GPIO & Observação \\
+        Fins de curso de pitch & 33 · 32 & mínimo · máximo \\
+        Fins de curso de roll & 25 · 26 & mínimo · máximo \\
+        Computador & USB & 460800 bps \\
+        GND & comum & placa, drivers, encoders e chaves \\
+    \end{dados}
+}
+\bloco{12bp}\begin{nota}[amber]\textbf{Fim de curso normalmente fechado.} Em repouso o contato liga a entrada ao GND. Acionado ou com o fio rompido, o pull-up leva a entrada a nível alto. Assim um cabo solto também para a mesa, em vez de deixá-la passar do curso.\end{nota}
+\subtitulo[16bp]{O MRU na plataforma}
+\bloco{3bp}%
+\colunas{246.75bp}{%
+    \passo{1}{MRU \textbf{em pé} no centro da placa do quadro interno, com o cabo para cima.}
+    \passo{2}{\textbf{Marca X} do tampo apontando para o \textbf{boreste} da mesa: no app, \textit{Em pé · cabo para cima}.}
+    \passo{3}{\textbf{4 parafusos M5} apertados em cruz, sem folga nenhuma.}
+    \passo{4}{Cabo preso na estrutura com \textbf{folga} para os 15° de cada lado.}
+}{246.75bp}{%
+    \bloco{3bp}\begin{nota}\textbf{Proa e boreste da mesa.} A proa é o lado que sobe com pitch positivo e o boreste fica à direita de quem olha para a proa. O passo a passo com fotos está no Manual de Calibração.\end{nota}
+}
+\newpage
+
+\secao{6}{O encoder incremental}
+\p{Disco de 5000 fendas e dois leitores, A e B, a um quarto de fenda: \textbf{a ordem} das bordas dá o sentido.}
+\desenho[8bp]{quadratura}{6bp}{\legenda{Figura 3 –} Os dois canais e os quatro estados de cada pulso. Toda borda de A ou de B gera uma interrupção e soma ou subtrai uma contagem: 4 contagens por pulso, 20 000 por volta.}
+\bloco{12bp}%
+\colunas{246.75bp}{%
+    \subtitulo{Da borda ao ângulo}
+    \passo{1}{A borda de A ou de B dispara a interrupção, que lê os dois canais.}
+    \passo{2}{O par (estado anterior, estado atual) escolhe numa tabela de 16 casas: +1, −1 ou 0.}
+    \passo{3}{A contagem vezes \textbf{360° / 20 000 = 0,018°} é o ângulo do eixo.}
+    \passo{4}{A cada 5 ms um timer copia as duas contagens com a hora e põe na fila do stream.}
+}{246.75bp}{%
+    \subtitulo{Quando a borda engana}
+    \marca{\textbf{Repique:} o contato oscila e a mesma borda chega duas vezes. O estado vai e volta, e as duas contagens se anulam.}
+    \marca{\textbf{Borda perdida:} A e B mudam juntos entre duas leituras. Não dá para saber o sentido: a contagem fica e o contador \cod{errors} do \cod{\$status!} sobe.}
+    \marca{\textbf{Zero:} o homing zera os encoders no nível e \cod{\$encoder\_reset!} zera onde a mesa estiver parada.}
+}
+
+% 4. OPERAÇÃO
+\bloco{20bp}\secao{7}{Operação}
+\p{Ao ligar, a mesa faz o homing e espera no nível. O \cod{\color{deep}\$motion\_start!} do MRU Monitor começa o programa.}
+\desenho[8bp]{programa}{6bp}{\legenda{Figura 4 –} Da energização ao ciclo. O homing leva de 5 a 15 s, conforme onde a mesa parou. Depois do \cod{\$motion\_start!} vêm 20 s parados e as etapas de 100 s, em ciclo, até o \cod{\$motion\_stop!}.}
+\bloco{14bp}%
+\colunas{246.75bp}{%
+    \subtitulo{Homing}
+    \passo{1}{O roll anda devagar (20 °/s) até o fim de curso máximo e recua 61°.}
+    \passo{2}{Depois o pitch, até o máximo, e recua 40°.}
+    \passo{3}{Os dois no nível: motores e encoders zeram e a placa avisa \cod{\$HOMED!}.}
+    \passo{4}{Se um eixo andar 360° sem achar o fim de curso, a mesa para em falha.}
+}{246.75bp}{%
+    \subtitulo{Proteções}
+    \marca{\textbf{Curso:} alvos fora de ±40° são cortados no firmware.}
+    \marca{\textbf{Fim de curso fora do homing} por mais de 50 ms: os dois motores param, a placa avisa \cod{\$FAULT:pitch!} ou \cod{\$FAULT:roll!} e recusa o ensaio até um \cod{\$home!}.}
+    \marca{\textbf{Encoder × motor:} mais de 1° de diferença num eixo e o \cod{\$check\_sensor!} responde \cod{NOT WORKING}.}
+}
+\newpage
+
+% 5. PROTOCOLO
+\secao{8}{Comunicação e protocolo}
+\p{Os comandos são os do MRU, em texto ASCII terminado em quebra de linha. O que é comum funciona igual nos dois aparelhos, e o \cod{\$status!} diz quem responde: \cod{"device":"reference"} na mesa, \cod{"device":"imu"} no MRU.}
+\desenho[8bp]{sequencia}{6bp}{\legenda{Figura 5 –} A conversa do MRU Monitor com a mesa, da conexão ao fim do ensaio.}
+\bloco{12bp}%
+\colunas{248.25bp}{%
+    \begin{dados}{colspec={Q[l, h, wd=86bp] Q[l, m, wd=145.75bp]}}
+        Comando & Efeito \\
+        \cod{\$ackoneledge!} & Responde \cod{\$MICACK!}, como o MRU \\
+        \cod{\$status!} & Estado em JSON: etapa, encoders, falhas \\
+        \cod{\$stream\_start!} & Liga o stream e \cod{time} recomeça em 0 \\
+        \cod{\$stream\_stop!} & Desliga o stream \\
+        \cod{\$motion\_start!} & Começa o programa (depois do homing) \\
+        \cod{\$motion\_stop!} & Volta ao nível e espera \\
+        \cod{\$home!} & Refaz o homing e limpa a falha \\
+        \cod{\$encoder\_reset!} & Zero dos encoders onde está \\
+        \cod{\$check\_sensor!} & \cod{OK} ou \cod{NOT WORKING} \\
+        \cod{MICRS} · \cod{\$ERASE!} & Reinicia · volta ao padrão \\
+    \end{dados}
+}{248.25bp}{%
+    \begin{dados}{colspec={Q[l, h, wd=66.75bp] Q[l, m, wd=126.75bp] Q[r, m, wd=30bp]}}
+        Chave & Valores & Padrão \\
+        \cod{protocol} & 1 LIST · 0 JSON & 1 \\
+        \cod{frequency} & Hz do stream, 1 a 200 & 200 \\
+        \cod{autostream} & 1 transmite ao ligar & 0 \\
+    \end{dados}
+    \bloco{8bp}{\tipo{8.6}{12.47}\color{muted}\strut Gravar: \cod{CS:chave\$valor!} (vale no próximo reinício) ou \cod{CF:chave\$valor!} (grava e reinicia). Ler: \cod{ID:chave\$}.\strut\par}
+    \bloco{10bp}%
+    \begin{dados}{colspec={Q[l, h, wd=66.75bp] Q[l, m, wd=165bp]}}
+        Evento & Quando \\
+        \cod{\$HOMED!} & Fim do homing, mesa no nível \\
+        \cod{\$FAULT:eixo!} & Fim de curso fora do homing \\
+    \end{dados}
+}
+\subtitulo[12bp]{Pacote de dados}
+\bloco{6bp}%
+\begin{dados}{colspec={Q[l, h, wd=85.5bp] Q[l, m, wd=250bp] Q[l, m, wd=155.53bp]}}
+    Modo & Linha & Uso \\
+    LIST & \cod{[12.345,-7.128,0.018]} & Aquisição a 200 Hz, ~12\% do link \\
+    JSON & \cod{\{"time":12.345,"pitch":-7.128,"roll":0.018\}} & Depuração no terminal \\
+\end{dados}\par
+\bloco{5bp}{\tipo{8.6}{12.47}\color{muted}\strut \cod{time} em s desde o \cod{\$stream\_start!}, no relógio da placa, no instante em que o timer leu os encoders. Pitch e roll em °, múltiplos de 0,018°. Pitch positivo com a proa para cima e roll positivo com o boreste para baixo, como no MRU.\strut\par}
+\newpage
+
+% 6. SINCRONIZAÇÃO
+\secao{9}{Sincronização com o MRU}
+\p{O MRU e a mesa têm cada um o seu cristal, e nenhum dos dois conta o tempo exatamente como o computador: 30 ppm de diferença são 10 ms em 5 minutos, o bastante para a mesa a 0,3 Hz parecer 0,3° adiantada no fim do ensaio. O MRU Monitor resolve isso em três passos.}
+\desenho[8bp]{sincronizacao}{6bp}{\legenda{Figura 6 –} Os dois relógios levados ao do computador. Cada ponto é o menor atraso de chegada numa janela de 10 s. A reta por eles acompanha a deriva de cada placa.}
+\bloco{12bp}%
+\colunas{246.75bp}{%
+    \passo{1}{\textbf{Gravar.} Cada linha que chega ganha a hora do computador (\cod{host}) ao lado do \cod{time} da placa, num diário por aparelho.}
+    \passo{2}{\textbf{Levar ao relógio do PC.} Em cada janela de 10 s, o quantil de 1\% de \cod{host − time} é o menor atraso. Uma reta por esses pontos, refeita sem as janelas em que o PC atrasou, dá a correção de cada instante.}
+}{246.75bp}{%
+    \passo{3}{\textbf{Casar.} A mesa, suavizada por spline, é lida nos instantes do MRU: uma linha por amostra do MRU, com os dois ângulos, no \cod{data.csv} do pipeline.}
+    \bloco{6bp}\begin{nota}\textbf{O que sobra} é um atraso constante de fração de milissegundo, que o Format do pipeline mede por correlação e remove.\end{nota}
+}
+\subtitulo[14bp]{O retrato da plataforma: \cod{\$status!}}
+\p[2bp]{O MRU Monitor pede o \cod{\$status!} ao conectar, a cada evento e no início da gravação, e guarda a resposta com a sessão: o certificado diz em que estado estava a referência.}
+\bloco{8bp}%
+\begin{dados}{colspec={Q[l, h, wd=74bp] Q[l, m, wd=167.39bp] Q[l, m, wd=74bp] Q[l, m, wd=167.39bp]}}
+    Campo & Significado & Campo & Significado \\
+    \cod{device} & \cod{reference} na mesa, \cod{imu} no MRU & \cod{angles} & [pitch, roll] dos encoders, ° \\
+    \cod{id} · \cod{firmware} & Identidade da placa & \cod{motor} & [pitch, roll] pelos passos do motor \\
+    \cod{stage} & idle, homing, still, pitch, roll, rest, fault & \cod{target} & [pitch, roll] pedidos pelo programa \\
+    \cod{elapsed} & s dentro da etapa & \cod{errors} & Bordas perdidas por encoder \\
+    \cod{homed} · \cod{working} & Homing feito · encoder segue o motor & \cod{switches} & Fins de curso: pitch mín, máx, roll mín, máx \\
+    \cod{streaming} & Stream ligado & \cod{samples} · \cod{lost} & Leituras do timer · perdidas na fila \\
+\end{dados}\par
+\newpage
+
+% 7. MANUTENÇÃO E PROBLEMAS
+\secao{10}{Manutenção e diagnóstico}
+\colunas{246.75bp}{%
+    \subtitulo{Antes de cada ensaio}
+    \marca{\textbf{Correias:} tensão e dentes. Correia frouxa vira folga.}
+    \marca{\textbf{Encoders:} acoplamento firme no eixo, cabo preso.}
+    \marca{\textbf{Fins de curso:} acione cada um com a mão e veja o \cod{switches} do \cod{\$status!} mudar.}
+    \marca{\textbf{Piso:} mesa nivelada e sem calço solto.}
+    \marca{\textbf{Durante o ensaio:} ninguém encosta na mesa. Um esbarrão vira erro de calibração.}
+}{246.75bp}{%
+    \subtitulo{Conferência periódica}
+    \p[3bp]{A cada 6 meses, ou depois de mexer na mecânica: com um inclinômetro de precisão no quadro interno, leve a mesa a ±10° com o terminal do MRU Monitor e compare com o \cod{angles} do \cod{\$status!}. A diferença deve ficar abaixo de 0,05°.}
+}
+\subtitulo[18bp]{Resolução de problemas}
+\bloco{5.25bp}%
+\begin{dados}{colspec={Q[l, h, wd=130.5bp] Q[l, m, wd=141.75bp] Q[l, m, wd=218.78bp]}, rowsep=3.75bp, cells={font=\tipo{8.6}{11.25}}, row{1}={font=\tipo{8.6}{11.438}\semi, abovesep=3.65bp, belowsep=3.65bp}}
+    Sintoma & Causa provável & Solução \\
+    \textbf{O app não acha a mesa} & Cabo, driver CP210x ou outro programa na porta & Driver na tela Aplicativos e feche outros terminais. A mesa fala só a 460800 \\
+    \textbf{Fica \textit{no homing}} & Fim de curso não aciona ou eixo travado & Veja o \cod{switches} do \cod{\$status!}, libere o eixo e envie \cod{\$home!} \\
+    \textbf{\cod{\$FAULT:eixo!}} & Fim de curso acionado ou fio rompido & Confira o curso e o cabo do sensor e envie \cod{\$home!} \\
+    \textbf{\cod{NOT WORKING}} & Encoder solto ou motor perdendo passo & Compare \cod{angles} e \cod{motor} no \cod{\$status!} e aperte o acoplamento ou a correia \\
+    \textbf{\cod{errors} subindo} & Ruído no cabo do encoder & Afaste o cabo dos motores e ligue a malha ao GND \\
+    \textbf{Sinal trocado} & Encoder montado ao contrário & Ajuste \cod{PITCH\_SIGN} ou \cod{ROLL\_SIGN} no firmware \\
+    \textbf{\cod{lost} subindo} & A USB não dá conta do stream & Feche o terminal em JSON e use LIST \\
+\end{dados}\par
+\bloco{29bp}%
+\begin{tikzpicture}[x=1bp, y=1bp]
+    \fill[zebra, rounded corners=6bp] (0, 0) rectangle (\linewidth, -109.62);
+    \node[texto] at (17.25, -26.5) {\includegraphics[width=84.75bp]{images/logo.png}};
+    \node[texto] at (121.5, -13) {\caixa{377.03bp}{\tipo{9.5}{13.775}\bfseries\strut Measure Offshore · measureoffshore.com\strut\par\nointerlineskip\vspace{3.6bp}\tipo{7.6}{11.248}\mdseries\color{muted}\strut Desenvolvido no Polo de Inovação Campos dos Goytacazes (IFF/EMBRAPII), projeto PIFF-2411.0049, com o LAMCE/COPPE/UFRJ. Software registrado: SMH-Interface (BR 51 2026 004814-1) e firmware do dispositivo (BR 51 2026 004816-8). Informações sujeitas a alteração sem aviso prévio.\strut}};
+    \node[texto] at (121.5, -74.12) {\includegraphics[height=19.5bp]{images/iff.png}};
+    \node[texto] at (212.81, -71.12) {\includegraphics[height=25.5bp]{images/embrapii.png}};
+    \node[texto] at (297.44, -72.62) {\includegraphics[height=22.5bp]{images/lamce.png}};
+\end{tikzpicture}\par
+
+\end{document}

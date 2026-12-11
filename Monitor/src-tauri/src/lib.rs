@@ -1,16 +1,19 @@
+mod apps;
 mod device;
 mod discover;
+mod driver;
 mod firmware;
 mod job;
 mod packet;
 mod simulate;
 
 use device::{now, Device, Journal, Sample, Stats, Text};
-use discover::{PortInfo, Probe};
+use discover::{PortInfo, Scan};
 use job::{Job, JobState};
 use simulate::Rig;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::fs;
 use std::io::{BufRead, BufReader, Write};
@@ -31,6 +34,7 @@ const STALE: f64 = 2.0;    // s SEM PACOTE: O STREAM PAROU E A TAXA É ZERO
 const PREVIEW: usize = 4000;    // LINHAS NO GRÁFICO DE UMA SESSÃO SALVA
 const WINDOW: (f64, f64) = (1600.0, 900.0);    // TAMANHO DE PROJETO DAS TELAS, EM PIXELS LÓGICOS
 const FILL: f64 = 0.92;    // FRAÇÃO MÁXIMA DA ÁREA ÚTIL DA TELA QUE A JANELA OCUPA AO ABRIR
+const ACCESS: (&str, &str) = ("acesso@polo.picg.com", "bc1f16fcff12914579e7decc555b2489ffd00752de4d614a60b4c878728f24ef");    // E-MAIL E SHA-256 DA SENHA: A SENHA NÃO FICA EM TEXTO NO EXECUTÁVEL
 
 // UMA GRAVAÇÃO EM ANDAMENTO: OS DIÁRIOS DE CADA APARELHO E A SOLTURA DA MESA DEPOIS DO TRECHO PARADO
 struct Recording {
@@ -137,11 +141,28 @@ fn get_documents(app: &AppHandle) -> PathBuf {
     app.path().document_dir().or_else(|_| app.path().home_dir().map(|home| home.join("Documents"))).or_else(|_| app.path().app_local_data_dir()).unwrap_or_default()
 }
 
+// OS DRIVERS, O IMU GUI E OS PDFs DO KERNEL: NO CÓDIGO-FONTE OU, INSTALADO, NOS RECURSOS (OS PROGRAMAS SÓ NO INSTALADOR DO WINDOWS)
+fn get_apps(app: &AppHandle) -> PathBuf {
+    let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("apps");
+
+    if source.is_dir() {
+        return source;
+    }
+
+    app.path().resource_dir().unwrap_or_default().join("apps")
+}
+
 // O AMBIENTE PYTHON QUE O PRÓPRIO APP INSTALA NA PASTA LOCAL DELE, E O EXECUTÁVEL DENTRO DELE
 fn get_environment(app: &AppHandle) -> (PathBuf, PathBuf) {
     let folder = app.path().app_local_data_dir().unwrap_or_default().join("python");
     let python = if cfg!(windows) { folder.join("Scripts").join("python.exe") } else { folder.join("bin").join("python") };
     (folder, python)
+}
+
+#[tauri::command]
+fn login(email: String, password: String) -> bool {
+    let hash: String = Sha256::digest(password.as_bytes()).iter().map(|byte| format!("{byte:02x}")).collect();
+    email.trim().eq_ignore_ascii_case(ACCESS.0) && hash == ACCESS.1
 }
 
 #[tauri::command]
@@ -152,9 +173,9 @@ fn app_defaults(app: AppHandle) -> Value {
     let home = std::env::var("HOME").or(std::env::var("USERPROFILE")).unwrap_or_default();
     let candidates = [managed.display().to_string(), format!("{home}/miniconda3/bin/python"), format!("{home}/anaconda3/bin/python"), "python3".to_string(), "python".to_string()];
     let pythons: Vec<String> = candidates.into_iter().filter(|path| !(path.contains('/') || path.contains('\\')) || Path::new(path).exists()).collect();
-    let firmware = if installed { scripts.join("Firmware/Main.ino.bin") } else { scripts.join("../Hardware/Embedded/Main/build/esp32.esp32.esp32s3/Main.ino.bin") };
+    let firmware = if installed { scripts.join("Firmware/Main.ino.bin") } else { scripts.join("../Hardware/IMU/Main/build/esp32.esp32.esp32s3/Main.ino.bin") };
     let firmware = firmware.canonicalize().unwrap_or(firmware);
-    json!({"base": scripts, "sessions": data.join("Sessions"), "calibrations": data.join("Calibrations"), "environment": environment, "managed": managed, "pythons": pythons, "firmware": firmware})
+    json!({"base": scripts, "sessions": data.join("Sessions"), "calibrations": data.join("Calibrations"), "environment": environment, "managed": managed, "pythons": pythons, "firmware": firmware, "apps": get_apps(&app), "os": std::env::consts::OS})
 }
 
 #[tauri::command]
@@ -162,8 +183,9 @@ fn list_ports(state: State<App>) -> Vec<PortInfo> {
     discover::list_ports(&state.rig)
 }
 
+// AS PORTAS LIVRES (A DE UM APARELHO JÁ ABERTO FICA DE FORA, MESMO CAÍDA: O CABO PODE VOLTAR NELA) OU SÓ A ESCOLHIDA, TODAS AO MESMO TEMPO
 #[tauri::command]
-async fn discover(app: AppHandle, state: State<'_, App>, role: String, port: Option<String>, baud: Option<u32>) -> Result<Option<Probe>, String> {
+async fn discover(app: AppHandle, state: State<'_, App>, role: String, port: Option<String>, baud: Option<u32>) -> Result<Scan, String> {
     let busy: Vec<String> = state.devices.lock().unwrap().values().map(|device| device.port.clone()).collect();
     let rig = state.rig.clone();
 
@@ -174,18 +196,36 @@ async fn discover(app: AppHandle, state: State<'_, App>, role: String, port: Opt
             ports.retain(|info| &info.name == name);
 
             if ports.is_empty() && !busy.contains(name) {
-                ports.push(PortInfo { name: name.clone(), kind: "converter", label: name.clone(), vid: None, pid: None });
+                ports.push(PortInfo { name: name.clone(), kind: "converter", label: name.clone(), chip: None, vid: None, pid: None });
             }
         }
 
-        let report = |message: String| {
-            let _ = app.emit("discover", message);
-        };
-
-        ports.iter().find_map(|info| discover::search(info, &role, baud, &rig, &report))
+        let names: Vec<&str> = ports.iter().map(|info| info.name.as_str()).collect();
+        let speed = if role == "table" { format!("{} bps", discover::TABLE_BAUD) } else { baud.map_or("baud automático".to_string(), |baud| format!("{baud} bps")) };
+        let _ = app.emit("discover", if names.is_empty() { "nenhuma porta livre".to_string() } else { format!("procurando {} em {} ({speed})", if role == "table" { "a plataforma" } else { "o MRU" }, names.join(", ")) });
+        discover::scan(&ports, &role, baud, &rig)
     })
     .await
     .map_err(|error| error.to_string())
+}
+
+// OS CONVERSORES QUE O WINDOWS VÊ E SE TÊM DRIVER: CADA PERGUNTA É UM POWERSHELL; NO LINUX A LISTA VEM VAZIA
+#[tauri::command]
+async fn driver_check() -> Result<Vec<driver::Bridge>, String> {
+    tauri::async_runtime::spawn_blocking(driver::check).await.map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+async fn driver_install(chip: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || driver::install(&chip)).await.map_err(|error| error.to_string())?
+}
+
+// UM INSTALADOR DE DRIVER OU O IMU GUI QUE VEM COM O APP, PELO CAMINHO DENTRO DE apps/
+#[tauri::command]
+async fn app_open(app: AppHandle, path: String) -> Result<(), String> {
+    let source = get_apps(&app);
+    let target = app.path().app_local_data_dir().map_err(|error| error.to_string())?.join("apps");
+    tauri::async_runtime::spawn_blocking(move || apps::open(&source, &target, &path)).await.map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
@@ -287,13 +327,37 @@ fn release(mut child: Child) {
 
 #[tauri::command]
 fn record_start(app: AppHandle, state: State<App>, folder: String, still: Option<f64>, limit: Option<f64>) -> Result<RecordingInfo, String> {
+    let info = begin(&state, PathBuf::from(folder), still, limit)?;
+    let (started, limit) = (info.started, limit.filter(|limit| *limit > 0.0));
+
+    // A DURAÇÃO PROGRAMADA PARA NO BACKEND: VALE COM A TELA EM OUTRA PÁGINA, E A GRAVAÇÃO PARADA APARECE EM "NÃO SALVAS"
+    if let Some(limit) = limit {
+        thread::spawn(move || loop {
+            thread::sleep(Duration::from_millis(500));
+            let state = app.state::<App>();
+            let due = match state.recording.lock().unwrap().as_ref() {
+                Some(current) if current.started == started => now() - started >= limit,
+                _ => return,
+            };
+
+            if due {
+                let _ = stop(&state);
+                return;
+            }
+        });
+    }
+
+    Ok(info)
+}
+
+// ABRE OS DIÁRIOS E, NUM ENSAIO, MANDA A PLATAFORMA COMEÇAR: OS DIÁRIOS ANTES, PARA O PRIMEIRO PACOTE DO PROGRAMA JÁ SER GRAVADO
+fn begin(state: &App, folder: PathBuf, still: Option<f64>, limit: Option<f64>) -> Result<RecordingInfo, String> {
     let mut recording = state.recording.lock().unwrap();
 
     if recording.is_some() {
         return Err("já existe uma gravação em andamento".to_string());
     }
 
-    let folder = PathBuf::from(folder);
     fs::create_dir_all(&folder).map_err(|error| format!("não foi possível criar {}: {error}", folder.display()))?;
 
     let devices = state.devices.lock().unwrap().clone();
@@ -318,7 +382,20 @@ fn record_start(app: AppHandle, state: State<App>, folder: String, still: Option
     let platform = devices.get("mru").is_some_and(|mru| mru.port.starts_with("sim:"));
 
     if let (Some(_), Some(table)) = (still, &table) {
-        table.send("start", "\r\n")?;    // A MESA FICA still s PARADA E RODA O CICLO: GRAVA DO MESMO INSTANTE QUE O MRU
+        let answer = table.query("$motion_start!", &["$OK:motion_start!".to_string(), "$ERROR".to_string()], Duration::from_millis(1500));    // A PLATAFORMA FICA still s PARADA E RODA O CICLO: OS DIÁRIOS JÁ ESTÃO ABERTOS
+
+        if let Some(problem) = answer.as_ref().err().cloned().or(answer.ok().filter(|text| text.contains("$ERROR"))) {
+            for device in devices.values() {
+                device.shared.0.lock().unwrap().journal = None;
+            }
+
+            for (_, journal) in journals {
+                let _ = journal.stop();
+            }
+
+            let _ = fs::remove_dir_all(&folder);
+            return Err(format!("a plataforma não começou o ensaio ({problem}): espere o homing terminar ou confira o fim de curso"));
+        }
     }
 
     if still.is_some() && table.is_none() && platform {
@@ -330,24 +407,6 @@ fn record_start(app: AppHandle, state: State<App>, folder: String, still: Option
     let current = Recording { folder, started, still, journals, released, limit, awake: keep_awake() };
     let info = current.info();
     *recording = Some(current);
-
-    // A DURAÇÃO PROGRAMADA PARA NO BACKEND: VALE COM A TELA EM OUTRA PÁGINA, E A GRAVAÇÃO PARADA APARECE EM "NÃO SALVAS"
-    if let Some(limit) = limit {
-        thread::spawn(move || loop {
-            thread::sleep(Duration::from_millis(500));
-            let state = app.state::<App>();
-            let due = match state.recording.lock().unwrap().as_ref() {
-                Some(current) if current.started == started => now() - started >= limit,
-                _ => return,
-            };
-
-            if due {
-                let _ = stop(&state);
-                return;
-            }
-        });
-    }
-
     Ok(info)
 }
 
@@ -366,8 +425,10 @@ fn stop(state: &App) -> Result<RecordingInfo, String> {
         shared.stats.recording_error = None;    // O ERRO VAI NA RESPOSTA DO PARAR E NO recording.json; O ALERTA NÃO FICA PARA SEMPRE
     }
 
-    if let (Some(_), Some(table)) = (current.released, state.devices.lock().unwrap().get("table")) {
-        let _ = table.send("stop", "\r\n");    // A MESA VOLTA PARA CASA E ESPERA O PRÓXIMO start
+    match (current.released, state.devices.lock().unwrap().get("table")) {
+        (Some(_), Some(table)) => drop(table.send("$motion_stop!", "\r\n")),    // A PLATAFORMA VOLTA AO NÍVEL E ESPERA O PRÓXIMO $motion_start!
+        (Some(_), None) => state.rig.stop(),    // O PROGRAMA QUE O begin SOLTOU NA PLATAFORMA DO MRU SIMULADO
+        _ => {}
     }
 
     if let Some(child) = current.awake.take() {
@@ -672,7 +733,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .manage(App { devices: Mutex::default(), rig: Arc::new(Rig::new()), recording: Mutex::default(), jobs: Mutex::default(), counter: AtomicU64::new(0) })
         .setup(|app| Ok(fit(&app.get_webview_window("main").expect("janela main do tauri.conf.json"))?))
-        .invoke_handler(tauri::generate_handler![app_defaults, list_ports, discover, connect, disconnect, send, query, firmware_inspect, firmware_start, poll, record_start, record_stop, list_recordings, remove_folder, clear_folder, job_start, job_status, job_cancel, python_check, python_install, simulation_set, simulation_reset, list_sessions, list_calibrations, read_text, write_text, copy_file, open_path, csv_preview])
+        .invoke_handler(tauri::generate_handler![login, app_defaults, list_ports, discover, driver_check, driver_install, app_open, connect, disconnect, send, query, firmware_inspect, firmware_start, poll, record_start, record_stop, list_recordings, remove_folder, clear_folder, job_start, job_status, job_cancel, python_check, python_install, simulation_set, simulation_reset, list_sessions, list_calibrations, read_text, write_text, copy_file, open_path, csv_preview])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar o MRU Monitor");
 }
@@ -680,6 +741,14 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn login_so_entra_com_o_acesso_do_polo() {
+        assert!(login(" Acesso@Polo.PICG.com ".into(), "embrapiiff".into()));
+        assert!(!login("acesso@polo.picg.com".into(), "Embrapiiff".into()));
+        assert!(!login("outro@polo.picg.com".into(), "embrapiiff".into()));
+        assert!(!login(String::new(), String::new()));
+    }
 
     #[test]
     fn parar_solta_a_suspensao_e_deixa_a_gravacao_descrita() {
@@ -703,6 +772,39 @@ mod tests {
         assert!(app.recording.lock().unwrap().is_none());
         #[cfg(unix)]
         assert!(unsafe { libc::kill(pid as i32, 0) } != 0, "o processo do bloqueio continuou vivo");
+        fs::remove_dir_all(&folder).unwrap();
+    }
+
+    // O ENSAIO COM A PLATAFORMA SIMULADA: NO HOMING ELA RECUSA E A GRAVAÇÃO NÃO COMEÇA NEM DEIXA PASTA; NO NÍVEL ELA RECEBE O $motion_start!, OS DOIS DIÁRIOS ENCHEM E O PARAR A DEVOLVE AO NÍVEL
+    #[test]
+    fn ensaio_manda_a_plataforma_comecar_e_parar() {
+        let rig = Arc::new(Rig::new());
+        rig.set(true, "table");
+        let (mru, table) = (Arc::new(Device::new("sim:mru", 115200)), Arc::new(Device::new("sim:table", discover::TABLE_BAUD)));
+        mru.start(rig.clone());
+        table.start(rig.clone());
+        let mark = table.mark();
+        let app = App { devices: Mutex::new(HashMap::from([("mru".to_string(), mru.clone()), ("table".to_string(), table.clone())])), rig, recording: Mutex::default(), jobs: Mutex::default(), counter: AtomicU64::new(0) };
+        let folder = std::env::temp_dir().join(format!("mru-ensaio-{}", std::process::id()));
+        let status = |table: &Device| -> Value { serde_json::from_str(&table.query("$status!", &["\"device\"".to_string()], Duration::from_millis(1500)).unwrap()).unwrap() };
+
+        let error = begin(&app, folder.clone(), Some(20.0), None).err().unwrap();
+        assert!(error.contains("$ERROR:homing!") && !folder.exists(), "{error}");
+        assert!(table.expect(mark, &["$HOMED!".to_string()], Duration::from_secs(8)).is_some(), "a plataforma avisa o fim do homing");
+
+        table.send("$stream_start!", "\r\n").unwrap();
+        let info = begin(&app, folder.clone(), Some(20.0), None).unwrap();
+        assert_eq!((info.still, info.released), (Some(20.0), Some(20.0)));
+        assert_eq!(status(&table)["stage"], "still");
+        thread::sleep(Duration::from_millis(3500));    // O MRU SIMULADO SAI DO BOOT
+
+        let info = stop(&app).unwrap();
+        assert!(info.rows["reference"] > 600 && info.rows["target"] > 50, "{:?}", info.rows);
+        assert_eq!(status(&table)["stage"], "idle");
+        let first = fs::read_to_string(folder.join("reference.journal.csv")).unwrap().lines().nth(1).unwrap().to_string();
+        assert!(first.contains(",table,"), "{first}");
+        mru.stop();
+        table.stop();
         fs::remove_dir_all(&folder).unwrap();
     }
 
@@ -730,6 +832,6 @@ mod tests {
         assert!(snapshot.samples.len() > 200, "{} amostras depois do boot", snapshot.samples.len());
         assert!(steps.iter().all(|step| *step > 0.0 && *step < 0.05), "o tempo das amostras anda sem parar nem voltar: {:?}", steps.iter().fold((f64::MAX, 0.0f64), |(low, high), step| (low.min(*step), high.max(*step))));
         assert_eq!(streamed, snapshot.samples.len(), "cada pacote também vai ao terminal");
-        assert!(snapshot.samples.iter().any(|sample| sample.values[2].abs() > 1.0), "a plataforma simulada já balança sem gravação");
+        assert!(snapshot.samples.iter().all(|sample| sample.values[2].abs() < 1.0 && sample.values[3].abs() < 1.0), "a plataforma simulada espera no nível até o $motion_start!");
     }
 }

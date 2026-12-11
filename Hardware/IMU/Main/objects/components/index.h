@@ -1,0 +1,67 @@
+#ifndef COMPONENTS_H
+#define COMPONENTS_H
+#include "leds/index.h"
+
+
+template <typename Parent> class Components{
+  private:
+	Parent* device;
+
+  public:
+	LEDs leds = LEDs(1, 2);
+
+	Components(Parent* dev):
+		device(dev){}
+
+	void setup(){
+		if(leds.enabled)
+			leds.setup();
+	}
+
+	void handle(){
+		if(leds.enabled && device->updater.active){
+			leds.duty1.set(60, 60);
+			leds.duty2.set(60, 60);
+			leds.handle();
+			return;
+		}
+
+		if(leds.enabled){
+			handleSensors();
+			handleComm();
+			leds.handle();   
+		}
+	}
+
+	void handleSensors(){
+		if(device->sensors.working)
+			return leds.duty1.set(500, 500);
+
+		leds.duty1.set(0, 1);
+	}
+
+	void handleComm(){
+		if(device->telemetry.streamer.active)
+			return leds.duty2.set(200, 200);
+
+		if(device->telemetry.working)
+			return leds.duty2.set(1000, 1000);
+
+		leds.duty2.set(0, 1);
+	}
+};
+
+/*
+led 1: sensores
+	- nada funcionando: apagado
+	- kernel funcionando: duty 0.5 seg on 0.5 seg off 
+
+led 2: comunicação
+	- nada funcionando: apagado
+	- streamando: duty 0.2 seg on e 0.2 seg off
+	- comunicando por protocolo: duty 1 seg on e 1 seg off
+
+os dois piscando rapido (60 ms): atualizando o firmware, nao desligue
+*/
+
+#endif

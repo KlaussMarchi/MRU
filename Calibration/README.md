@@ -196,14 +196,14 @@ Há também um requisito de `rms_scale_factor` configurado, mas a implementaçã
 
 **Como iniciar um ensaio**
 
-1. Grave MRU e mesa com o app [MRU Monitor](../Monitor/README.md) (tela Aquisição, modo "Para calibração"). Inclua repouso e movimento. O app salva `Monitor/Data/Sessions/<data_hora>/data.csv`, com tempo, indicação de repouso (`static`), MRU (`target_*`) e referência (`ref_*`); sem a mesa, a referência em debug usa os ângulos do próprio MRU filtrados e o `info.json` traz `reference: debug`.
+1. Grave MRU e mesa com o app [MRU Monitor](../Monitor/README.md) (tela Aquisição, modo Calibração). Inclua repouso e movimento. O app salva `Monitor/Data/Sessions/<data_hora>/data.csv`, com tempo, indicação de repouso (`static`), MRU (`target_*`) e referência (`ref_*`); sem a mesa, a referência em debug usa os ângulos do próprio MRU filtrados e o `info.json` traz `reference: debug`.
 2. Copie `data.csv` para `Dataset/testN/files/` e selecione esse número em `Calibration/info.json`. Confira também `id`, a identificação do MRU, e `gravity`, a gravidade local em m/s².
 3. Em `Dataset/testN/info.json`, registre `align`: os ângulos configurados no Kernel durante o ensaio, em graus, na ordem `[proa, pitch, roll]`. O campo opcional `axes` remapeia dados de formatos antigos.
 4. Execute os notebooks na ordem da tabela, com as células de cima para baixo e o diretório de trabalho na pasta de cada notebook.
 
 **Como o ajuste chega ao equipamento**
 
-Os CSV guardam o resultado calculado sobre o ensaio. Os **`config.h` guardam os parâmetros que o MRU usará nas novas medições**. As células de exportação escrevem diretamente em `../Hardware/Embedded/Main/objects/processing/`:
+Os CSV guardam o resultado calculado sobre o ensaio. Os **`config.h` guardam os parâmetros que o MRU usará nas novas medições**. As células de exportação escrevem diretamente em `../Hardware/IMU/Main/objects/processing/`:
 
 | Gerado por | Arquivo no firmware | Conteúdo |
 |---|---|---|

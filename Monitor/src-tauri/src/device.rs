@@ -62,6 +62,7 @@ pub struct Stats {
     pub layouts: HashMap<&'static str, u64>,
     pub last: f64,
     pub opened: f64,
+    pub reopened: u64,    // VEZES QUE A PORTA CAIU E VOLTOU: CABO RUIM OU MRU REINICIANDO
 }
 
 // O QUE A THREAD DE LEITURA DIVIDE COM OS COMANDOS: AMOSTRAS, TERMINAL, ESTATÍSTICAS E O DIÁRIO SE ESTIVER GRAVANDO
@@ -320,13 +321,15 @@ impl Device {
     }
 }
 
-// UMA PORTA ABERTA EM LEITURA E ESCRITA: A SERIAL DE VERDADE OU, COM O PREFIXO sim:, A FICTÍCIA DO SIMULADOR, QUE ENTRA PELO MESMO CAMINHO
+// A SERIAL OU, COM sim:, A DO SIMULADOR; RTS E DTR SOLTOS PORQUE NO ESP32 SÃO O RESET, E O RTS PRIMEIRO PORQUE RTS PRESO COM DTR SOLTO REINICIA O CHIP
 pub fn open(port: &str, baud: u32, rig: &Arc<Rig>) -> io::Result<Link> {
     if let Some(kind) = port.strip_prefix("sim:") {
         return simulate::open(rig, kind == "table", baud);
     }
 
-    let serial = serialport::new(port, baud).timeout(TIMEOUT).open().map_err(io::Error::other)?;
+    let mut serial = serialport::new(port, baud).timeout(TIMEOUT).open().map_err(io::Error::other)?;
+    let _ = serial.write_request_to_send(false);
+    let _ = serial.write_data_terminal_ready(false);
     let writer = serial.try_clone().map_err(io::Error::other)?;
     Ok((Box::new(serial), Box::new(writer)))
 }
@@ -337,6 +340,7 @@ fn listen(port: &str, baud: u32, rig: &Arc<Rig>, shared: Arc<(Mutex<Shared>, Con
     let mut pending: Vec<u8> = Vec::with_capacity(SPILL * 2);
     let mut tracker = Tracker::default();
     let mut silent = 0;
+    let mut first = true;
 
     while running.load(Ordering::SeqCst) {
         if serial.is_none() {
@@ -348,7 +352,9 @@ fn listen(port: &str, baud: u32, rig: &Arc<Rig>, shared: Arc<(Mutex<Shared>, Con
                     let mut state = shared.0.lock().unwrap();
                     state.stats.connected = true;
                     state.stats.error = None;
-                    state.push_text("info", format!("{port} aberta a {baud} bps"));
+                    state.stats.reopened += u64::from(!first);
+                    state.push_text("info", format!("{port} {} a {baud} bps", if first { "aberta" } else { "voltou" }));
+                    first = false;
                 }
                 Err(error) => {
                     set_error(&shared, &error.to_string());

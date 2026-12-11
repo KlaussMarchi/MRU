@@ -14,9 +14,9 @@ reescrever um trecho grande, guarde uma cópia do `main.tex`.
 
 ## O relatório em andamento: Ciclo II, Macroentrega I
 
-`Ciclo2/MRU Ciclo II - Macroentrega I/`, projeto PIFF-2609.0073, de 04/09/2026 a 03/12/2026. A fase prepara o DRMM
+`Ciclo2/MRU Ciclo 2 - Macroentrega I/`, projeto PIFF-2609.0073, de 04/09/2026 a 03/12/2026. A fase prepara o DRMM
 para atmosferas explosivas (Ex db para Zona 1, Ex ec para Zona 2) e para o lote piloto. Os itens do Plano de Trabalho
-estão na tabela de `A - TABELA.tex`. Cada um é uma `\subsection` de "Entregas do Projeto", na mesma ordem:
+estão na tabela de `A - TABELA.tex`. Cada um é uma `\subsection` de "Anexos – Entregáveis" (5.1 a 5.4), na mesma ordem:
 
 | Item | Produto e critério | Onde está no repositório | O que **não** está no repositório |
 |---|---|---|---|
@@ -171,13 +171,20 @@ A Final guarda as figuras de todas as macroentregas em `imagens/I` … `imagens/
 Cada relatório é um projeto independente; compile de dentro da pasta dele, com a saída fora dela:
 
 ```bash
-cd "Ciclo2/MRU Ciclo II - Macroentrega I"
+cd "Ciclo2/MRU Ciclo 2 - Macroentrega I"
 latexmk -pdf -shell-escape -interaction=nonstopmode -outdir=/tmp/macro main.tex
 ```
 
 - pdfLaTeX + BibTeX (o `latexmk` roda o `bibtex` sozinho). `-shell-escape` é obrigatório: o `settings.tex` carrega
   o `minted` (usa o `pygmentize`).
 - O `minted` cria `_minted-main/` na pasta do relatório mesmo com `-outdir`; apague se não havia antes.
+- O `main.pdf` entregue passa depois pela skill `remove-ai-marks` (serviço em `127.0.0.1:8765`, `/clean` com
+  `deep_images: lossless`), que tira os metadados sem recomprimir imagem. Figura nova que passou por artefato do Claude
+  ou por gerador de imagem pode vir com C2PA: inspecione antes de incluir. Em 25/11/2026 os `ciclo1_layout_*.jpg` e os
+  desenhos do CAD (hoje `images/desenho_*.pdf`) tinham C2PA e foram limpos na origem. As cópias desses desenhos no
+  Google Drive, linkadas na tabela de arquivos do CAD, não foram tocadas. A pasta `Novo/`, onde a equipe deixa
+  material novo, saiu do relatório depois de aproveitada (cópia em `Ciclo2/Backup 2026-11-25 (pasta Novo)/`, com os
+  STEP e as capturas originais da simulação térmica).
 - Os avisos `Font shape OT1/bch/n/n undefined` são esperados (fonte matemática do `settings.tex`). Conferir o
   resultado: `grep -E '^!|undefined (reference|citation)|Citation' /tmp/macro/main.log`.
 
@@ -188,7 +195,7 @@ latexmk -pdf -shell-escape -interaction=nonstopmode -outdir=/tmp/macro main.tex
   `imagensCapa/head.png` no topo) são copiados de relatório em relatório e já divergem um pouco: mudar um não muda os
   outros.
 - Capa: `A - CAPA.tex` no Ciclo I; no Ciclo II, `A - TABELA.tex`, com a tabela de itens do Plano de Trabalho
-  (item, produto, critérios de aceitação) e a equipe.
+  (entregável e critérios de aceitação) e a equipe.
 - Referências: Macroentregas I a III do Ciclo I escrevem à mão em `C - REFERÊNCIAS.tex`; da IV em diante,
   `abntex2cite` (`[alf]`, autor-data ABNT) com `references.bib` e `\bibliography{references}` no fim do `main.tex`.
   Nesses, cite com `\cite{chave}` e acrescente a entrada no `.bib`.
@@ -197,8 +204,16 @@ latexmk -pdf -shell-escape -interaction=nonstopmode -outdir=/tmp/macro main.tex
 
 ## Convenções do texto (Ciclo II)
 
-- Ordem: Resumo, Introdução, Metodologia, Entregas do Projeto, Atividades Complementares, Considerações Finais,
-  referências.
+- Regras completas de escrita, estrutura e formatação em `MACROENTREGA.md`, ao lado deste arquivo.
+- Ordem do modelo da DIT (`Ciclo2/template.docx`): capa, Sumário, Índices
+  de Figuras e de Tabelas, 1 Introdução (como transcorreu, desafios, entregáveis não atendidos), 2 Metodologia (uma
+  subseção por área, com as alternativas e a justificativa da escolhida), 3 Conclusões, 4 Referências, 5 Anexos –
+  Entregáveis (um por item do Plano de Trabalho, com a numeração dele, abrindo com `\atendimento{critério}`, a
+  tabela Critério × Atendimento, e com os próprios desenhos e esquemáticos), 6 Anexos – Demais Documentos (atividades
+  complementares). Sem Resumo nem Abstract.
+- Texto como o do Ciclo I, em frases diretas: sem ponto e vírgula e sem travessão, nem na prosa nem nas tabelas (faixa
+  é "6 a 10~V"). O travessão só aparece nos dois títulos fixos do modelo, "Anexos -- Entregáveis" e "Anexos -- Demais
+  Documentos". Referências cabem em uma página (`\small`, espaçamento simples).
 - Figura e tabela com `[H]`, `\caption` e `\label` antes do conteúdo e `\fonte{Autoria Própria}` (ou a origem)
   depois. Em `longtable`, a fonte vai fora: `{\vspace{-0.5\baselineskip}\fonte{...}\par}`. Figura reaproveitada do
   Ciclo I: `\fonte{Autoria Própria (Macroentrega V do ciclo I)}`.

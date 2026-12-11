@@ -1,0 +1,31 @@
+% FOLHA DO PDF DO CHROME (A4 ARREDONDADO AO PIXEL), MAS O TEXTO NA LARGURA DO A4, COMO O CHROME DIAGRAMA; NO CSS pt É 1/72 DE POLEGADA, QUE NO TEX É bp
+\usepackage[paperwidth=594.96bp, paperheight=841.92bp, top=57bp, bottom=34bp, left=39.75bp, textwidth=515.78bp, nohead, nofoot]{geometry}
+
+% FONTES DO HTML: SOURCE SANS 3 EM 400, 600 E 700 E SOURCE CODE PRO; O ITÁLICO É INCLINADO, COMO O CHROME DESENHA
+\usepackage{fontspec}
+\setmainfont{SourceSans3}[Path=fonts/, Extension=.ttf, UprightFont=*-Regular, BoldFont=*-Bold, ItalicFont=*-Regular, ItalicFeatures={FakeSlant=0.2}, BoldItalicFont=*-Bold, BoldItalicFeatures={FakeSlant=0.2}, FontFace={sb}{n}{*-Semibold}, WordSpace={1,0,0}]
+\setmonofont{SourceCodePro}[Path=fonts/, Extension=.otf, UprightFont=*-Regular, BoldFont=*-Semibold, WordSpace={1,0,0}]
+\newfontfamily\setas{DejaVu Sans}
+\newfontfamily\arimo{Arimo}[Path=fonts/, Extension=.ttf, UprightFont=*-Regular, BoldFont=*-Bold]    % O CHROME DESENHA → ≤ ≥ NA ARIMO: O SUBCONJUNTO LATINO DA SOURCE SANS 3 DO GOOGLE NÃO TEM ESSES SINAIS
+\XeTeXgenerateactualtext=1    % O TEXTO COPIADO DO PDF SAI COM O HÍFEN COMUM: A FONTE USA O MESMO DESENHO PARA O HÍFEN INSEPARÁVEL
+
+\usepackage[brazil]{babel}             % TRADUZ PARA PORTUGUÊS
+\usepackage{graphicx}                  % PACOTE PARA IMAGENS
+\usepackage[x11names]{xcolor}          % CORES DE TEXTO E DE CAIXAS
+\usepackage{tikz}                      % DESENHOS, MARCADORES E RECORTES
+\usetikzlibrary{calc}
+\usepackage{eso-pic}                   % CABEÇALHO E RODAPÉ EM POSIÇÃO FIXA NA FOLHA
+\usepackage{tabularray}                % TABELAS
+\usepackage[most]{tcolorbox}           % CAIXAS COLORIDAS
+\usepackage{hyperref}                  % TÍTULO E METADADOS DO PDF
+
+% SEM RECUO, SEM ESPAÇO ENTRE PARÁGRAFOS E SEM HIFENIZAÇÃO, COMO O TEXTO ALINHADO À ESQUERDA DO NAVEGADOR
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\setlength{\topskip}{0pt}
+\setlength{\lineskiplimit}{-100bp}
+\hyphenpenalty=10000
+\exhyphenpenalty=10000
+\pagestyle{empty}
+\frenchspacing                         % ESPAÇO NORMAL DEPOIS DE PONTO, COMO NO NAVEGADOR
+\raggedright

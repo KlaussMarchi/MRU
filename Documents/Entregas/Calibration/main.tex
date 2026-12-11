@@ -1,0 +1,567 @@
+\documentclass[10pt]{article}
+
+\input{settings}
+\input{utils}
+\input{B - CABEÇALHO}
+
+\hypersetup{pdftitle={Manual de Calibração MRU Measure}, pdfauthor={Measure Offshore}, hidelinks}
+\usetikzlibrary{arrows.meta}
+
+% TEXTOS DOS DESENHOS: RÓTULO, RÓTULO FORTE E TÍTULO DE PAINEL
+\newcommand{\rot}[1]{\tipo{6.6}{8.2}\color{muted}#1}
+\newcommand{\rotb}[1]{\tipo{7}{8.4}\bfseries\color{ink}#1}
+\newcommand{\painel}[1]{\tipo{7}{8.4}\bfseries\espacado{6}\color{deep}\MakeUppercase{#1}}
+
+% LINHA DE CÓDIGO: A SOURCE CODE PRO TEM ASCENDENTE 0,984 E DESCENDENTE 0,273
+\newcommand{\tipoMono}[2]{%
+    \pgfmathsetmacro\tipoA{round(0.984*#1/0.75)}%
+    \pgfmathsetmacro\tipoD{round(0.273*#1/0.75)}%
+    \pgfmathsetlength\tipoAltura{0.75*floor((#2/0.75-(\tipoA+\tipoD))/2+\tipoA)*1bp}%
+    \fontsize{#1bp}{#2bp}\selectfont
+    \setbox\strutbox\hbox{\vrule height\tipoAltura depth\dimexpr#2bp-\tipoAltura\relax width0pt}%
+}
+
+% CARTÃO DA JORNADA DA CAPA: FILETE ROXO NO ALTO, NÚMERO, TÍTULO, TEXTO E A PÁGINA
+\newcommand{\jornada}[4]{%
+    \begin{tikzpicture}[x=1bp, y=1bp]
+        \fill[line, rounded corners=4.5bp] (0, 0) rectangle (123.695, -66.41);
+        \begin{scope}
+            \clip (0, 0) rectangle (123.695, -2.25);
+            \fill[purple, rounded corners=4.5bp] (0, 0) rectangle (123.695, -66.41);
+        \end{scope}
+        \fill[white, rounded corners=3.75bp] (0.75, -2.25) rectangle (122.945, -65.66);
+        \node[inner sep=0, anchor=base west, text=ink] at (7.25, -19.75) {\tipo{9.6}{12}\bfseries{\fontsize{13bp}{16.25bp}\selectfont\color{purple}#1}\hspace{3bp}#2};
+        \node[texto] at (7.25, -26) {\caixa{109.195bp}{\tipo{7.9}{10.507}\color{muted}\strut#3\strut\par\nointerlineskip\vspace{2bp}{\tipo{7}{10.15}\bfseries\espacado{3}\color{purple}\strut#4\strut\par}}};
+    \end{tikzpicture}%
+}
+
+% REGRA DA CAPA: ÍCONE E TEXTO CENTRADOS NA ALTURA DA FILEIRA
+\newcommand{\regra}[2]{%
+    \begin{tikzpicture}[x=1bp, y=1bp]
+        \fill[zebra, rounded corners=4.5bp] (0, 0) rectangle (123.695, -44.37);
+        \node[inner sep=0, anchor=west] at (7, -22.185) {\includegraphics{#1}};
+        \node[inner sep=0, anchor=west] at (30, -22.185) {\parbox{86.695bp}{\raggedright\tipo{8.3}{10.79}\color{muted}\strut#2\strut}};
+    \end{tikzpicture}%
+}
+
+% ITEM DO MATERIAL: ÍCONE DE 20 pt E TEXTO CENTRADOS UM NO OUTRO
+\newcommand{\kit}[4][4.5bp]{\bloco{#1}\hbox{\parbox[c]{20bp}{\includegraphics{#2}}\hspace{7bp}\parbox[c]{188.56bp}{\raggedright\tipo{8.9}{11.57}\bfseries\strut#3\strut\par\nointerlineskip{\tipo{8}{10.4}\mdseries\color{muted}\strut#4\strut\par}}}\par}
+
+% CREDENCIAIS DO LOGIN NUMA CAIXA ESCURA
+\newlength{\credRotulo}
+\newcommand{\credencial}[2]{%
+    \settowidth{\credRotulo}{\tipo{7.5}{10.875}\bfseries\espacado{6}E-MAIL}%
+    \begin{tikzpicture}[x=1bp, y=1bp]
+        \fill[deep, rounded corners=5bp] (0, 0) rectangle (\linewidth, -50.9);
+        \node[inner sep=0, anchor=base west] at (11, -18.04) {\tipo{7.5}{10.875}\bfseries\espacado{6}\color{lilac}E-MAIL};
+        \node[inner sep=0, anchor=base west] at (11, -36.99) {\tipo{7.5}{10.875}\bfseries\espacado{6}\color{lilac}SENHA};
+        \node[inner sep=0, anchor=base west] at ($(21, -19.25) + (\credRotulo, 0)$) {\ttfamily\bfseries\fontsize{11bp}{15.95bp}\selectfont\color{mint}#1};
+        \node[inner sep=0, anchor=base west] at ($(21, -38.2) + (\credRotulo, 0)$) {\ttfamily\bfseries\fontsize{11bp}{15.95bp}\selectfont\color{mint}#2};
+    \end{tikzpicture}%
+}
+
+% TÍTULO DE UMA TELA: NOME EM CAIXA ALTA E O QUE ELA MOSTRA
+\newcommand{\tituloTela}[3][0bp]{\bloco{#1}{\tipo{8.6}{12.47}\strut{\bfseries\espacado{4}\color{deep}\MakeUppercase{#2}}\hspace{6bp}{\fontsize{8bp}{11.6bp}\selectfont\color{muted}#3}\strut\par}}
+
+% CARTÃO DE ESTADO: FILETE E PONTO NA COR DO ESTADO
+\newcommand{\estado}[3]{%
+    \begin{tikzpicture}[x=1bp, y=1bp]
+        \fill[line, rounded corners=5bp] (0, 0) rectangle (167.26, -51.02);
+        \begin{scope}
+            \clip (0, 0) rectangle (167.26, -2.25);
+            \fill[#1, rounded corners=5bp] (0, 0) rectangle (167.26, -51.02);
+        \end{scope}
+        \fill[white, rounded corners=4.25bp] (0.75, -2.25) rectangle (166.51, -50.27);
+        \fill[#1] (11.75, -14.19) circle (4bp);
+        \node[inner sep=0, anchor=base west] at (20.75, -16.5) {\tipo{8.8}{11.88}\bfseries\color{ink}#2};
+        \node[texto] at (7.75, -22.13) {\caixa{151.76bp}{\tipo{8.2}{11.07}\color{muted}\strut#3\strut}};
+    \end{tikzpicture}%
+}
+
+% ITEM DA LISTA DE ENTREGA: QUADRADINHO DE 9,5 pt NO ALTO DA LINHA
+\newcommand{\caixinha}{\makebox[0pt][l]{\tikz[baseline=0pt, x=1bp, y=1bp]{\useasboundingbox (0, 0); \draw[purple, line width=1.2bp, fill=white, rounded corners=1.4bp] (0.6, 6.65) rectangle (8.9, -1.65);}}}
+\newcommand{\entrega}[1]{\vtop{\hsize=237.14bp\raggedright\leftskip=16bp\tipo{9}{12.15}\strut\hskip-16bp\caixinha\hskip16bp#1\strut\par}}
+\newcommand{\entregas}[3][5bp]{\bloco{#1}\hbox to\linewidth{\entrega{#2}\hfill\entrega{#3}}\par}
+
+% FIO COLORIDO DA TABELA DO DB9
+\definecolor{fioMarrom}{HTML}{7B4A26}
+\definecolor{fioCinza}{HTML}{8E8E8E}
+\definecolor{fioVermelho}{HTML}{D42A2A}
+\newcommand{\fio}[1]{\tikz[baseline=0pt, x=1bp, y=1bp]{\draw[ink, line width=0.6bp, fill=#1, rounded corners=2.2bp] (0.3, 1.3) rectangle (14.7, 5.7);}\hspace{4bp}}
+
+\begin{document}
+\normalsize
+
+% 1. CAPA
+\bloco{8.84bp}{\tipo{8}{8}\bfseries\espacado{10}\color{deep}\strut MANUAL DE CALIBRAÇÃO · REV. 1.0 · MRU MONITOR v1.0.0 · FIRMWARE v1.1.0\strut\par}
+\bloco{9bp}{\tipo{27}{29.16}\bfseries\rightskip=85.78bp plus 1fil\strut Calibração do Measure MRU na mesa de referência\strut\par}
+\bloco{8bp}{\tipo{12}{16.56}\color{muted}\rightskip=45.78bp plus 1fil\strut Passo a passo para o técnico de bancada: ligar o MRU ao computador, fixar na mesa, gravar o ensaio no MRU Monitor, calcular a calibração e gravar o resultado no equipamento.\strut\par}
+\bloco{14bp}%
+\begin{tikzpicture}[x=1bp, y=1bp]
+    \begin{scope}
+        \clip[rounded corners=6bp] (0, 0) rectangle (515.78, -232);
+        \node[texto] at (0, 19.15) {\includegraphics[width=515.78bp]{images/bancada.jpg}};
+        \begin{scope}[x={(515.78bp, 0)}, y={(0, -232bp)}]
+            \marcador{1}{0.0850}{0.4200}
+            \marcador{2}{0.4900}{0.2400}
+            \marcador{3}{0.8300}{0.4600}
+        \end{scope}
+    \end{scope}
+\end{tikzpicture}\par
+\bloco{12bp}%
+\begin{tikzpicture}[x=1bp, y=1bp]
+    \fill[deep, rounded corners=4.5bp] (0, 0) rectangle (\linewidth, -44.24);
+    \foreach \centro/\alto/\baixo in {{53.78/8 etapas/do cabo ao certificado}, {155.83/5 min 20 s/de ensaio gravado}, {257.89/RS-422 · USB/conversor no computador}, {359.95/{±15° · 0,3 Hz}/pitch e roll da mesa}, {462/PDF/certificado por unidade}} {
+        \node[inner sep=0, anchor=base] at (\centro, -18.25) {\tipo{10.6}{14.31}\bfseries\color{mint}\alto};
+        \node[inner sep=0, anchor=base] at (\centro, -31.71) {\tipo{7.8}{10.53}\color{lilac}\baixo};
+    }
+\end{tikzpicture}\par
+\bloco{13bp}{\tipo{7.5}{10.875}\bfseries\espacado{6}\color{deep}\strut NA FOTO: {\color{purple}1} FONTE CC · {\color{purple}2} COMPUTADOR COM O MRU MONITOR · {\color{purple}3} MRU. O CAMINHO COMPLETO, ETAPA POR ETAPA:\strut\par}
+\bloco{7bp}\hbox to\linewidth{\jornada{1}{Material}{Confira o que precisa estar na~bancada.}{página 2}\hfill\jornada{2}{Ligar o cabo}{Fonte e conversor USB nos fios~certos.}{página 3}\hfill\jornada{3}{Montar na mesa}{MRU em pé, marca X para~boreste.}{página 4}\hfill\jornada{4}{Entrar no app}{Login e conferência da~conexão.}{página 5}}\par
+\bloco{7bp}\hbox to\linewidth{\jornada{5}{Conferir ao vivo}{O MRU transmite e os valores fazem~sentido.}{página 6}\hfill\jornada{6}{Gravar o ensaio}{Modo Calibração, mesa ligada, 5 min 20~s.}{páginas 7 e 8}\hfill\jornada{7}{Salvar e calibrar}{Sessão salva, calibração e certificado.}{páginas 9 a 11}\hfill\jornada{8}{Gravar no MRU}{Produção grava a calibração e~confere.}{página 12}}\par
+\rotulo[14bp]{Quatro regras que valem do começo ao fim}
+\bloco{6bp}\hbox to\linewidth{\regra{images/figuras/regra-1.pdf}{\textbf{\color{ink}Fonte desligada} para mexer em qualquer fio.}\hfill\regra{images/figuras/regra-2.pdf}{\textbf{\color{ink}3 minutos parado} depois de ligar o MRU.}\hfill\regra{images/figuras/regra-3.pdf}{\textbf{\color{ink}Ninguém encosta} na mesa durante o ensaio.}\hfill\regra{images/figuras/regra-4.pdf}{\textbf{\color{ink}Só pare} quando o app disser que o ciclo terminou.}}\par
+\newpage
+
+% 2. MATERIAL
+\secao{1}{Material na bancada}
+\colunas{215.56bp}{%
+    \p{Separe tudo antes de começar. Nada aqui precisa de ferramenta especial além de uma chave para os parafusos~M5.}
+    \kit[9bp]{images/figuras/kit-1.pdf}{MRU com o cabo de 8 vias}{pontas dos fios descascadas e identificadas por~cor}
+    \kit{images/figuras/kit-2.pdf}{Fonte de 16 a 24 V CC}{o MRU consome cerca de 0,1~A}
+    \kit{images/figuras/kit-3.pdf}{Conversor USB-RS422}{o FTDI do kit do Kernel-120. Um USB-RS232 também~serve}
+    \kit{images/figuras/kit-4.pdf}{Mesa de referência}{com a placa ESP32 (firmware Reference), os dois encoders, a fonte dela e o cabo~USB}
+    \kit{images/figuras/kit-5.pdf}{Computador com o MRU Monitor}{Windows 10/11 ou Linux, com duas portas USB~livres}
+    \kit{images/figuras/kit-6.pdf}{4 parafusos M5 e chave}{para fixar a base do MRU na placa da~mesa}
+    \kit{images/figuras/kit-7.pdf}{Fita isolante}{para isolar os fios que não serão~usados}
+}{280.22bp}{%
+    \bloco{0bp}\hfill\tela[line]{255bp}{images/kit.png}{%
+        \marcador{1}{0.4200}{0.6200}
+            \marcador{2}{0.3600}{0.1500}
+            \marcador{3}{0.7900}{0.5800}
+            \marcador{4}{0.5700}{0.9100}
+    }\par
+    \bloco{5bp}{\tipo{7.8}{10.92}\color{muted}\raggedleft\strut\legenda{Figura 1.} 1 corpo do MRU · 2 conector circular · 3 cabo · 4 pontas dos 8 fios.\strut\par}
+}
+\subtitulo[14bp]{Como tudo se liga}
+\figura[5bp]{images/figuras/bancada.pdf}{5bp}{\legenda{Figura 2.} Ligações da bancada. O MRU fala com o computador pelo conversor USB-RS422, e a mesa, pela placa dela. Os dois aparecem no app como portas COM separadas.}
+\bloco{12bp}%
+\begin{dados}{colspec={Q[l, m, wd=92.8bp] Q[l, m, wd=189.76bp] Q[l, m, wd=79.9bp] Q[l, m, wd=117.3bp]}}
+    Ligação & Para quê & Velocidade & Onde aparece no app \\
+    \textbf{Fonte {\arimo →} MRU} & alimenta o MRU pelos fios branco (+) e vermelho (−) & 16 a 24 V CC & não aparece \\
+    \textbf{MRU {\arimo →} conversor {\arimo →} PC} & leva as medições do MRU e os comandos do app & 460800 bps no ensaio & barra do alto de cada tela, \textit{MRU} \\
+    \textbf{Mesa {\arimo →} placa {\arimo →} PC} & leva os ângulos dos encoders da mesa, a referência & 460800 bps & quadro \textit{Referência} da Aquisição \\
+\end{dados}\par
+\newpage
+
+% 3. CABO
+\secao[fonte desligada]{2}{Ligar o cabo do MRU}
+\p{Use a \textbf{RS-422}: é a ligação do ensaio, aguenta cabo longo e os 460800 bps do modo de calibração. Os fios saem do cabo do MRU e vão aos bornes da fonte e do conversor como na~figura.}
+\figura[8bp]{images/figuras/rs422.pdf}{5bp}{\legenda{Figura 3.} Ligação RS-422. O número de cada fio é o do cabo do MRU. Nos conversores os bornes podem vir como T+/T−/R+/R− ou TXD+/TXD−/RXD+/RXD−: o sentido é o mesmo.}
+\bloco{12bp}%
+\colunas{247.89bp}{%
+    \subtitulo{Na ordem}
+    \passos
+    \passoN{\textbf{Fonte desligada.} Ligue branco no + e vermelho no − da~fonte.}
+    \passoN{Ligue amarelo, verde, azul e preto nos bornes do conversor como na figura. Faça o jumper do − da fonte ao GND do~conversor.}
+    \passoN{Isole com fita as pontas cinza e~marrom.}
+    \passoN{Ajuste a fonte entre \textbf{16 e 24 V} e só então ligue. O consumo fica perto de 0,1~A.}
+    \passoN{Ligue o USB do conversor no computador. No Windows, o~driver do conversor está na tela \textbf{Aplicativos} do MRU~Monitor.}
+}{247.89bp}{%
+    \bloco{0bp}\begin{nota}[red]{redsoft}\textbf{Atenção à polaridade.} No cabo do MRU o \textbf{branco é VCC} e o \textbf{vermelho é GND}, ao contrário do costume. Inverter pode queimar o equipamento.\end{nota}
+    \subtitulo[9bp]{Sem conversor RS-422}
+    \bloco{2bp}{\tipo{8.9}{12.905}\strut Um conversor \textbf{USB-RS232} também grava o ensaio, desde que aceite 460800 bps (os FTDI aceitam). No conector DB9~dele:\strut\par}
+    \bloco{4bp}%
+    \begin{dados}{colspec={Q[l, m, wd=97.92bp] Q[l, m, wd=131.96bp]}}
+        Fio do MRU & Pino do DB9 \\
+        \fio{fioMarrom}8 marrom · TX & 2 · RXD \\
+        \fio{fioCinza}7 cinza · RX & 3 · TXD \\
+        \fio{fioVermelho}2 vermelho · GND & 5 · GND, junto com o − da fonte \\
+    \end{dados}\par
+}
+\subtitulo[13bp]{Conferir que o computador viu o conversor}
+\bloco{4bp}%
+\colunasMeio{230bp}{%    O GRID DO HTML ALARGA A PRIMEIRA COLUNA ATÉ OS 230 pt DO DESENHO
+    \bloco{0bp}\includegraphics{images/figuras/portas.pdf}\par
+    \legendaFigura[3bp]{\legenda{Figura 4.} As duas portas no Windows. Os números mudam de um computador para outro.}
+}{265.78bp}{%
+    \tipo{8.9}{12.905}%
+    \marca[2.5bp]{O MRU Monitor acha as portas e o baud \textbf{sozinho}: não é preciso anotar o número da~COM.}
+    \marca{Para conferir, clique com o botão direito no menu Iniciar {\arimo →} \textbf{Gerenciador de Dispositivos} {\arimo →} \textbf{Portas (COM e LPT)}. Tirar e pôr o USB faz a linha sumir e~voltar.}
+    \marca{Se aparecer um ponto de exclamação amarelo, falta o driver: instale pela tela \textbf{Aplicativos} do app (FTDI para o conversor do~kit).}
+    \marca{No Linux as portas são \cod{/dev/ttyUSB0} e \cod{/dev/ttyUSB1}, e o usuário precisa estar no grupo~\cod{dialout}.}
+}
+\newpage
+
+% 4. MESA
+\secao[mesa desligada]{3}{Montar o MRU na mesa}
+\colunas{262bp}{%
+    \bloco{0bp}\tela[line]{262bp}{images/mesa.jpg}{%
+        \marcador{1}{0.5700}{0.2000}
+            \marcador{2}{0.5700}{0.3500}
+            \marcador{3}{0.3000}{0.5700}
+            \marcador{4}{0.3000}{0.1600}
+            \marcador{5}{0.4900}{0.6900}
+            \marcador{6}{0.8200}{0.4500}
+    }\par
+    \bloco{5bp}{\tipo{7.8}{10.92}\color{muted}\strut\legenda{Figura 5.} 1 MRU em pé · 2 placa de fixação · 3 motor e polia do quadro externo · 4 eixo do quadro interno · 5 fim de curso · 6 cabo do MRU com folga.\strut\par}
+}{233.78bp}{%
+    \passos
+    \passoN[2bp]{\textbf{Mesa desligada}, sobre piso firme e nivelado, com espaço livre em~volta.}
+    \passoN{Ponha o MRU \textbf{em pé} no centro da placa, com o~\textbf{cabo para cima}.}
+    \passoN{Gire o MRU até a \textbf{marca X} do tampo apontar para o \textbf{boreste} da mesa (figura~6).}
+    \passoN{Aperte os \textbf{4 parafusos M5} em cruz, até o MRU não ter folga~nenhuma.}
+    \passoN{Prenda o cabo na estrutura com \textbf{folga}: a mesa inclina~15° para cada lado e o cabo não pode esticar nem~enroscar.}
+    \passoN{Ligue a fonte da mesa e o USB da placa no computador. A mesa faz o \textbf{homing} sozinha: procura os~fins de curso, volta ao nível, zera os encoders e fica parada esperando o~app.}
+    \passoNota{Não toque na mesa durante o homing.}
+}
+\figura[12bp]{images/figuras/vistas.pdf}{5bp}{\legenda{Figura 6.} Posição do MRU na mesa. A marca X do tampo aponta para o boreste e o cabo sai por cima. A tracejada horizontal é o eixo do pitch, a vertical é o do roll. No app essa montagem se chama \textit{Em pé · cabo para cima (preset 1)}.}
+\subtitulo[12bp]{A marca X decide o que o MRU entende por pitch e roll}
+\bloco{5bp}\makebox[\linewidth][c]{\includegraphics{images/figuras/marca-x.pdf}}\par
+\bloco{10bp}\begin{nota}[amber]{ambersoft}\textbf{Onde é o boreste da mesa?} A frente (proa) é o lado que sobe quando a mesa faz pitch positivo, e o boreste fica à direita de quem olha para a frente. Na dúvida, monte assim e confira nos primeiros minutos do ensaio (página 8): se as linhas do MRU não acompanharem as da mesa, a marca X está no lado errado.\end{nota}
+\newpage
+
+% 5. ENTRAR
+\secao[login]{4}{Entrar no MRU Monitor}
+\colunas{262bp}{%
+    \bloco{0bp}\tela{262bp}{images/telas/login.png}{%
+        \moldura{0.2191}{0.3636}{0.5596}{0.0966}
+            \moldura{0.2191}{0.5341}{0.5596}{0.0966}
+            \moldura{0.2191}{0.6761}{0.5596}{0.0966}
+            \marcador{1}{0.1915}{0.4119}
+            \marcador{2}{0.1915}{0.5824}
+            \marcador{3}{0.8170}{0.5824}
+            \marcador{4}{0.1915}{0.7244}
+    }\par
+}{233.78bp}{%
+    \bloco{0bp}{\tipo{9.4}{13.63}\strut Abra o \textbf{MRU Monitor} pelo ícone da área de trabalho. A primeira tela pede o acesso do~polo.\strut\par}
+    \bloco{8bp}\credencial{acesso@polo.picg.com}{embrapiiff}\par
+    \legendaUma[9bp]{1}{Digite o~e-mail.}
+    \legendaUma{2}{Digite a~senha.}
+    \legendaUma{3}{O olho mostra o que foi~digitado.}
+    \legendaUma{4}{\textbf{Entrar}. Com erro aparece~\textit{E-mail ou senha incorretos}.\pequeno{O acesso vale até fechar o~app.}}
+}
+\subtitulo[13bp]{A tela Início}
+\bloco{1bp}{\tipo{9.2}{13.34}\strut O app procura o MRU sozinho em todas as portas, a cada 3 segundos. Não é preciso escolher porta nem clicar em~Conectar.\strut\par}
+\bloco{5bp}\tela{515.78bp}{images/telas/inicio.png}{%
+    \moldura{0.0070}{0.0987}{0.1148}{0.1769}
+            \moldura{0.2781}{0.1179}{0.3656}{0.0256}
+            \moldura{0.2781}{0.1513}{0.3234}{0.0538}
+            \moldura{0.0070}{0.8436}{0.1148}{0.0795}
+            \moldura{0.1430}{0.3192}{0.8438}{0.1692}
+            \moldura{0.6656}{0.0731}{0.3203}{0.2321}
+            \marcador{1}{0.1250}{0.1026}
+            \marcador{2}{0.2734}{0.1308}
+            \marcador{3}{0.2734}{0.1821}
+            \marcador{4}{0.1250}{0.8487}
+            \marcador{5}{0.1453}{0.3205}
+            \marcador{6}{0.6680}{0.0769}
+}\par
+\legendaDuas[9bp]{1}{\textbf{Fluxo}: Monitor, Aquisição, Calibração e Produção, na ordem do~trabalho.}{2}{\textbf{MRU sincronizado} em verde, com a porta e o modo do~stream.}
+\legendaDuas{3}{Pitch, roll, heave e yaw ao vivo, com o horizonte ao~lado.}{4}{MRU e Plataforma: o estado das duas ligações, em todas as~telas.}
+\legendaDuas{5}{Os três passos, com o último resultado de cada~um.}{6}{\textbf{Ambiente}: o Python do pipeline precisa aparecer~\textit{completo}.}
+\bloco{9bp}\begin{nota}[green]{greensoft}\textbf{Pode seguir quando} o MRU aparece \textbf{sincronizado} em verde. Se ficar em \textit{aguardando}, o MRU não respondeu: confira a fonte, o cabo e o USB do conversor (página 3).\end{nota}
+\newpage
+
+% 6. CONFERIR
+\secao[antes de gravar]{5}{Conferir o MRU ao vivo}
+\p{Clique em \textbf{Monitor} na barra lateral. Em poucos segundos dá para ver se o MRU está~bem.}
+\bloco{5bp}\tela{515.78bp}{images/telas/monitor.png}{%
+    \moldura{0.6719}{0.0256}{0.2578}{0.0256}
+            \moldura{0.1430}{0.0731}{0.6445}{0.5205}
+            \moldura{0.7961}{0.0731}{0.1898}{0.3538}
+            \moldura{0.7961}{0.4423}{0.1898}{0.1641}
+            \moldura{0.1430}{0.6090}{0.6445}{0.3679}
+            \marcador{1}{0.6656}{0.0385}
+            \marcador{2}{0.1484}{0.1795}
+            \marcador{3}{0.8000}{0.0795}
+            \marcador{4}{0.8000}{0.4487}
+            \marcador{5}{0.1484}{0.6154}
+}\par
+\legendaDuas[9bp]{1}{\textbf{sincronizado}, a porta e o baud em que o app achou o~MRU.}{2}{Gráfico ao vivo. Com a mesa parada, as linhas só tremem centésimos de grau em torno de~zero.}
+\legendaDuas{3}{Leituras e a faixa dos últimos 30~s.}{4}{\textbf{Stream}: taxa perto da configurada, \textbf{perdidos} e \textbf{ruins} em~zero.}
+\legendaDuas{5}{Terminal: cada linha que chega do MRU. Rolando, o MRU está~transmitindo.}{}{}
+\subtitulo[11bp]{A montagem gravada no MRU}
+\bloco{1bp}{\tipo{9.2}{13.34}\strut Em \textbf{Dispositivo}, confira se o MRU sabe que está em pé. Só é preciso mexer se o valor for~outro.\strut\par}
+\bloco{5bp}\tela{515.78bp}{images/telas/dispositivo.png}{%
+    \moldura{0.0183}{0.8475}{0.2454}{0.0763}
+            \moldura{0.4588}{0.0847}{0.1026}{0.0847}
+            \moldura{0.2976}{0.2754}{0.6053}{0.1186}
+            \moldura{0.9103}{0.2754}{0.0723}{0.1186}
+            \marcador{1}{0.0128}{0.8856}
+            \marcador{2}{0.4542}{0.1271}
+            \marcador{3}{0.2930}{0.3347}
+            \marcador{4}{0.9908}{0.3347}
+}\par
+\legendaDuas[9bp]{1}{\textbf{Align do Kernel} tem que mostrar \textbf{0 · −90 · 0}. Se mostrar, pule para a próxima~página.}{2}{Se não mostrar, abra a aba~\textbf{Montagem do Kernel}.}
+\legendaDuas{3}{Escolha~\textbf{Em pé · cabo para cima (preset 1)}.}{4}{Clique em~\textbf{Gravar}.}
+\bloco{8bp}\begin{nota}[amber]{ambersoft}\textbf{Depois de gravar a montagem}, desligue e ligue a fonte do MRU: só reiniciar pelo app não basta. Com o MRU ligado, deixe-o \textbf{3 minutos parado} antes de gravar o ensaio.\end{nota}
+\newpage
+
+% 7. GRAVAR: PREPARAR
+\secao[preparar]{6}{Gravar o ensaio}
+\p{Abra \textbf{Aquisição}. Três cliques deixam tudo pronto: o modo do MRU, a mesa e a~gravação.}
+\bloco{5bp}%
+\colunasMeio{210bp}{%
+    \tela{210bp}{images/telas/aquisicao-preparar.png}{%
+        \moldura{0.0697}{0.1500}{0.4242}{0.1200}
+            \moldura{0.7364}{0.4433}{0.2030}{0.1000}
+            \moldura{0.7424}{0.8000}{0.1970}{0.0833}
+            \marcador{1}{0.0424}{0.2100}
+            \marcador{2}{0.9818}{0.4900}
+            \marcador{3}{0.9818}{0.8400}
+    }%
+}{285.78bp}{%
+    \legendaUma[0bp]{1}{Em \textbf{Preparar o MRU}, clique em~\textbf{Calibração}.}
+    \legendaUma{2}{\textbf{Aplicar}. O MRU reinicia no modo de calibração (200 Hz a 460800 bps) e a etiqueta \textbf{AGORA} aparece no quadro em poucos~segundos.}
+    \legendaUma{3}{Em \textbf{Referência}, deixe \textit{Porta automática} e clique em~\textbf{Conectar}.}
+}
+\tituloTela[10bp]{Pronto}{tudo verde e o botão vermelho liberado}
+\bloco{3bp}\tela{515.78bp}{images/telas/aquisicao-pronta.png}{%
+    \moldura{0.1547}{0.3115}{0.2250}{0.0256}
+            \moldura{0.1547}{0.7492}{0.2250}{0.2104}
+            \moldura{0.1625}{0.9038}{0.2094}{0.0423}
+            \moldura{0.4125}{0.1282}{0.4688}{0.0244}
+            \marcador{4}{0.1484}{0.3231}
+            \marcador{5}{0.1484}{0.7594}
+            \marcador{6}{0.3781}{0.9244}
+            \marcador{7}{0.4062}{0.1397}
+}\par
+\legendaDuas[9bp]{4}{A mesa aparece \textbf{sincronizado} e a etiqueta fica verde. Se disser \textit{no homing}, espere a mesa~terminar.}{5}{O quadro do pé muda para \textbf{Ensaio de calibração}, referência plataforma. Se disser \textit{Gravação de dados}, falta o modo ou a~mesa.}
+\legendaDuas{6}{Clique em \textbf{Gravar ensaio de calibração}. Deixe \textit{Parar sozinha após}~vazio.}{7}{MRU em linha cheia e mesa tracejada, na mesma cor. A mesa espera no nível, e a pequena diferença entre as linhas é o que a calibração~corrige.}
+\bloco{9bp}\begin{nota}[red]{redsoft}\textbf{Não marque Referência em debug.} Ela aparece quando a mesa não está conectada e serve só para testar o app sem a mesa: o certificado sai como SEM VALIDADE.\end{nota}
+\newpage
+
+% 8. GRAVAR: DURANTE
+\secao[durante, 5 min 20 s]{6}{Gravar o ensaio}
+\bloco{0bp}\makebox[\linewidth][c]{\includegraphics{images/figuras/ciclo.pdf}}\par
+\bloco{5bp}\tela{515.78bp}{images/telas/gravando.png}{%
+    \moldura{0.1531}{0.1154}{0.0750}{0.0513}
+            \moldura{0.1531}{0.1769}{0.2281}{0.0385}
+            \moldura{0.1531}{0.2436}{0.2281}{0.0846}
+            \moldura{0.4109}{0.1256}{0.5664}{0.7974}
+            \moldura[boxred]{0.1547}{0.9154}{0.2250}{0.0436}
+            \moldura[boxred]{0.0070}{0.8077}{0.1148}{0.0282}
+            \marcador{1}{0.1461}{0.1436}
+            \marcador{2}{0.1461}{0.1949}
+            \marcador{3}{0.1461}{0.2846}
+            \marcador{4}{0.4109}{0.1256}
+            \marcador{5}{0.1484}{0.9372}
+            \marcador{6}{0.1266}{0.8218}
+}\par
+\legendaDuas[9bp]{1}{Tempo~gravado.}{2}{Fase atual da mesa: parada, pitch, roll e~repouso.}
+\legendaDuas{3}{Linhas gravadas do MRU e da mesa, subindo sem parar. \textbf{Perdidas} perto de~zero.}{4}{MRU (linha cheia) e mesa (tracejada) quase~sobrepostos.}
+\legendaDuas{5}{\textbf{Parar gravação} só depois de~\textit{Ciclo completo: já pode parar}.}{6}{Gravando: o aviso fica na barra lateral em qualquer~tela.}
+\subtitulo[10bp]{Confira nos primeiros 2 minutos}
+\bloco{4bp}\makebox[\linewidth][c]{\includegraphics{images/figuras/confira.pdf}}\par
+\bloco{8bp}%
+\colunas{247.89bp}{%
+    \tipo{8.8}{12.76}%
+    \marca{Ninguém encosta na mesa nem na~bancada.}
+    \marca{Não feche o app. O computador não dorme enquanto grava: o app impede a~suspensão.}
+}{247.89bp}{%
+    \tipo{8.8}{12.76}%
+    \marca{Se o app ou o computador cair, nada se perde até o último segundo: a gravação volta na Aquisição como \textit{não salva}, com o botão~\textbf{Abrir}.}
+}
+\newpage
+
+% 9. SALVAR
+\secao[salvar a sessão]{7}{Salvar e calibrar}
+\p{Ao parar, a tela mostra o resumo do ensaio. Confira e salve: a sessão vira uma pasta pronta para~calibrar.}
+\bloco{5bp}%
+\colunas{222bp}{%
+    \tituloTela{Salvar}{confira os números e salve}
+    \bloco{3bp}\tela{222bp}{images/telas/salvar.png}{%
+        \moldura{0.0426}{0.0224}{0.6213}{0.1986}
+            \moldura{0.0426}{0.2266}{0.6213}{0.0420}
+            \moldura{0.0426}{0.8056}{0.6213}{0.0420}
+            \moldura{0.0426}{0.8797}{0.6213}{0.0420}
+            \moldura{0.4468}{0.9343}{0.2128}{0.0448}
+            \marcador{1}{0.0255}{0.0308}
+            \marcador{2}{0.0255}{0.2476}
+            \marcador{3}{0.0255}{0.8266}
+            \marcador{4}{0.0255}{0.9007}
+            \marcador{5}{0.6766}{0.9566}
+    }\par
+}{222bp}{%
+    \tituloTela{Salva}{a sessão já está na pasta}
+    \bloco{3bp}\tela{222bp}{images/telas/salva.png}{%
+        \moldura{0.0426}{0.0755}{0.6213}{0.0448}
+            \moldura{0.0426}{0.1259}{0.6213}{0.1231}
+            \moldura{0.4170}{0.9399}{0.2447}{0.0392}
+            \moldura{0.0532}{0.9399}{0.1553}{0.0392}
+            \marcador{6}{0.0255}{0.0979}
+            \marcador{7}{0.0255}{0.1874}
+            \marcador{8}{0.6766}{0.9594}
+            \marcador{9}{0.0255}{0.9594}
+    }\par
+}
+\legendaDuas[9bp]{1}{Duração de pelo menos \textbf{5:20}, linhas do MRU e da mesa e o ciclo da~plataforma.}{2}{Avisos amarelos. Poucos pacotes perdidos são normais e não impedem a~calibração.}
+\legendaDuas{3}{Nome da sessão: a data e a hora. Pode trocar por um nome~seu.}{4}{Pasta: a padrão é a de Documentos. \textbf{Escolher…}~muda.}
+\legendaDuas{5}{\textbf{Salvar sessão}. Leva alguns~segundos.}{6}{Onde a sessão~ficou.}
+\legendaDuas{7}{\textbf{data.csv} gerado, com as amostras paradas e a taxa. Sem ele não há~calibração.}{8}{\textbf{Calibrar esta sessão} abre a Calibração com ela~escolhida.}
+\legendaDuas{9}{\textbf{Abrir pasta} mostra a sessão no Explorador de~Arquivos.}{}{}
+\subtitulo[11bp]{Para onde vão os arquivos}
+\bloco{5bp}%
+\begin{tcolorbox}[enhanced, colback=zebra, colframe=line, boxrule=0.75bp, arc=4bp, left=8bp, right=8bp, top=6bp, bottom=6bp, boxsep=0pt, before skip=0pt, after skip=0pt, before upper={\ttfamily\tipoMono{7.7}{11.935}\color{treeink}}]
+    \strut{\semi\color{deep}Documentos\textbackslash{}MRU~Monitor\textbackslash{}}\strut\par
+    \strut{\arvore ├──}~{\semi\color{deep}Sessions\textbackslash{}}~~~~~~~~~~~~~~~~~~~~~~~~{\color{treedim}um ensaio por pasta, com data e hora}\strut\par
+    \strut{\arvore │}~~~{\arvore └──}~{\semi\color{deep}2026-12-11\_15-41-09\textbackslash{}}\strut\par
+    \strut{\arvore │}~~~~~~~{\arvore ├──}~data.csv~~~~~~~~~~~~~~~~~~~~{\color{treedim}MRU e mesa casados: é o que a calibração usa}\strut\par
+    \strut{\arvore │}~~~~~~~{\arvore ├──}~target.csv~~~~~~~~~~~~~~~~~~{\color{treedim}só o MRU}\strut\par
+    \strut{\arvore │}~~~~~~~{\arvore ├──}~reference.csv~~~~~~~~~~~~~~~{\color{treedim}só a mesa}\strut\par
+    \strut{\arvore │}~~~~~~~{\arvore └──}~info.json~~~~~~~~~~~~~~~~~~~{\color{treedim}modo, duração, perdas e avisos}\strut\par
+    \strut{\arvore └──}~{\semi\color{deep}Calibrations\textbackslash{}}\strut\par
+    \strut~~~~{\arvore └──}~{\semi\color{deep}2026-12-11\_15-48-57\_MIC926199\textbackslash{}}\strut\par
+    \strut~~~~~~~~{\arvore ├──}~certificate.pdf~~~~~~~~~~~~~{\color{treedim}o certificado}\strut\par
+    \strut~~~~~~~~{\arvore ├──}~calibration.json~~~~~~~~~~~~{\color{treedim}parâmetros e métricas}\strut\par
+    \strut~~~~~~~~{\arvore └──}~firmware\textbackslash{}~figures\textbackslash{}~results\textbackslash{}~~{\color{treedim}arquivos do cálculo}\strut\par
+\end{tcolorbox}
+\bloco{4bp}{\tipo{8.4}{12.18}\color{muted}\strut No Windows, \cod{Documentos} é \cod{C:\textbackslash Users\textbackslash<usuário>\textbackslash Documents}. Para levar um ensaio a outro computador, copie a pasta inteira da~sessão.\strut\par}
+\newpage
+
+% 9B. COMO O APP JUNTA MRU E PLATAFORMA
+\secao[por dentro do Salvar]{7}{Salvar e calibrar}
+\p{O MRU e a plataforma transmitem cada um pelo seu cabo e contam o tempo cada um no seu relógio. Ao salvar, o MRU Monitor junta os dois numa tabela só, o \textbf{data.csv}: cada amostra do MRU ao lado do ângulo que a mesa tinha naquele mesmo~instante.}
+\bloco{10bp}\makebox[\linewidth][c]{\input{images/figuras/uniao}}\par
+\legendaFigura[6bp]{\legenda{Figura 7.} Do cabo ao data.csv. Durante a gravação cada linha ganha a hora do PC (\cod{host}) ao lado da hora do aparelho (\cod{time}). Ao salvar, os dois relógios vão para o do PC e a mesa é lida nos instantes do~MRU.}
+\subtitulo[12bp]{Por que dois relógios}
+\bloco{4bp}%
+\colunas{247.89bp}{%
+    \tipo{8.8}{12.76}%
+    \marca[0bp]{\cod{time} é regular, mas cada cristal anda alguns ppm diferente: em 5 minutos o MRU e a mesa se afastam até~13~ms.}
+    \marca{\cod{host} é o mesmo relógio para os dois, mas a USB entrega as linhas em rajadas, com milissegundos de atraso~variável.}
+    \marca{A reta pelo menor atraso de cada janela fica com o melhor de cada um: regular como o aparelho, no relógio do~PC.}
+}{247.89bp}{%
+    \input{images/figuras/relogios}%
+}
+\bloco{12bp}\begin{nota}[green]{greensoft}\textbf{Quanto sobra.} Num ensaio completo de 5 min 35 s no simulador do app, com o relógio do MRU 18 ppm adiantado e o da mesa 22 ppm atrasado, o atraso entre os dois variou menos de 0,1 ms do começo ao fim. Só pelos relógios dos aparelhos a diferença chegaria a~13~ms.\end{nota}
+\subtitulo[14bp]{O que o app manda para a plataforma}
+\bloco{5bp}%
+\begin{dados}{colspec={Q[l, m, wd=128bp] Q[l, m, wd=170bp] Q[l, m, wd=190.78bp]}}
+    No app & O app manda & A plataforma \\
+    \textbf{Conectar} ou \textbf{Sincronizar} & \cod{\$ackoneledge!} · \cod{\$status!} · \cod{\$stream\_start!} & Responde, diz em que etapa está e começa a~transmitir \\
+    \textbf{Gravar ensaio de calibração} & \cod{\$motion\_start!} & 20 s parada, depois pitch, roll e repouso em~ciclo \\
+    \textbf{Parar gravação} & \cod{\$motion\_stop!} & Volta ao nível e espera o próximo~ensaio \\
+    Aviso \cod{\$HOMED!} ou \cod{\$FAULT} & \cod{\$status!} & A etiqueta da plataforma na Aquisição se~atualiza \\
+\end{dados}\par
+\bloco{10bp}\begin{nota}[amber]{ambersoft}\textbf{A gravação só começa com a mesa pronta.} Se a plataforma estiver no homing ou parada num fim de curso, ela recusa o \cod{\$motion\_start!}, o app avisa \textit{a plataforma não começou o ensaio} e nada é gravado. Espere o homing terminar ou confira a mesa. O datasheet da Plataforma de Referência explica cada~estado.\end{nota}
+\newpage
+
+% 10. CALIBRAR
+\secao[calibrar]{7}{Salvar e calibrar}
+\bloco{0bp}\tela{515.78bp}{images/telas/calibracao.png}{%
+    \moldura{0.1539}{0.1269}{0.1406}{0.0513}
+            \moldura{0.3250}{0.1538}{0.4422}{0.4615}
+            \moldura{0.3250}{0.7244}{0.3445}{0.0321}
+            \moldura{0.3250}{0.7910}{0.4422}{0.1192}
+            \moldura{0.6812}{0.7269}{0.0859}{0.0436}
+            \moldura{0.7969}{0.1269}{0.1789}{0.0513}
+            \moldura{0.7969}{0.6667}{0.1789}{0.2526}
+            \moldura{0.7969}{0.9231}{0.1789}{0.0372}
+            \marcador{1}{0.1484}{0.1333}
+            \marcador{2}{0.3250}{0.1667}
+            \marcador{3}{0.3195}{0.7397}
+            \marcador{4}{0.3195}{0.8487}
+            \marcador{5}{0.7641}{0.7333}
+            \marcador{6}{0.7914}{0.1333}
+            \marcador{7}{0.7914}{0.6795}
+            \marcador{8}{0.7914}{0.9423}
+}\par
+\legendaDuas[9bp]{1}{A sessão que acabou de ser salva, já~escolhida.}{2}{Prévia: MRU e mesa juntos, com os trechos de pitch e de roll. Etiqueta~\textbf{pronta para calibrar}.}
+\legendaDuas{3}{Estratégia: deixe \textbf{LinearFit}, salvo orientação da~engenharia.}{4}{Confira o \textbf{número de série} (vem do MRU), a gravidade local e a montagem \textit{Em pé}. Ponto do heave em~zero.}
+\legendaDuas{5}{\textbf{Calibrar}.}{6}{O pacote novo, com data e~hora.}
+\legendaDuas{7}{Resultado: erro RMS parado e em balanço de cada eixo, e o ruído dos~sensores.}{8}{\textbf{Enviar ao MRU em Produção}. Acima ficam o certificado e a~pasta.}
+\bloco{11bp}%
+\colunas{200bp}{%
+    \bloco{0bp}\tela{200bp}{images/telas/calibrando.png}{}\par
+    \legendaFigura{Durante o cálculo, as 8 etapas e o tempo que falta. LinearFit leva menos de 30 s.}
+}{295.78bp}{%
+    \bloco{0bp}\tela[line]{295.78bp}{images/certificado.jpg}{%
+        \marcador{A}{0.7600}{0.2200}
+            \marcador{B}{0.0400}{0.8400}
+    }\par
+    \legendaFigura{O certificado em PDF. \legenda{A} parecer: \textit{APROVADO} quando atende a todos os requisitos. \legenda{B} erro de roll e pitch contra a mesa.}
+}
+\bloco{8bp}%
+\begin{dados}{colspec={Q[l, m, wd=198.89bp] Q[l, m, wd=44.96bp] Q[l, m, wd=165.4bp] Q[l, m, wd=70.51bp]}}
+    Requisito do certificado & Limite & Requisito do certificado & Limite \\
+    Roll e pitch, erro RMS parado & {\arimo ≤} 0,20° & Giroscópio, ruído parado & {\arimo ≤} 0,30 °/s \\
+    Roll e pitch, erro RMS em balanço & {\arimo ≤} 0,50° & Acelerômetro, ruído parado & {\arimo ≤} 0,05 m/s² \\
+\end{dados}\par
+\newpage
+
+% 11. PRODUÇÃO
+\secao[Produção]{8}{Gravar a calibração no MRU}
+\p{Em \textbf{Produção} o app grava a calibração no MRU pela própria serial, confere tudo e deixa o MRU pronto para o navio. Não precisa de outro programa nem de recompilar~nada.}
+\bloco{5bp}\tela{515.78bp}{images/telas/producao.png}{%
+    \moldura{0.1539}{0.1244}{0.5555}{0.0359}
+            \moldura{0.1539}{0.3808}{0.5555}{0.1244}
+            \moldura{0.5641}{0.5192}{0.1453}{0.0436}
+            \moldura{0.7297}{0.0731}{0.2562}{0.6731}
+            \moldura[green]{0.7297}{0.7615}{0.2562}{0.2154}
+            \marcador{1}{0.1484}{0.1410}
+            \marcador{2}{0.1484}{0.4103}
+            \marcador{3}{0.5586}{0.5397}
+            \marcador{4}{0.7344}{0.0795}
+            \marcador{5}{0.7344}{0.7692}
+}\par
+\legendaDuas[9bp]{1}{A calibração: o pacote que veio da tela Calibração já está escolhido. Confira série e~hora.}{2}{\textbf{Saída em operação}: NMEA, 10 Hz, a porta que o HMS vai ler e o baud do HMS (9600 é o comum). A barra de ocupação tem que ficar abaixo do~fim.}
+\legendaDuas{3}{\textbf{Enviar calibração e~preparar}.}{4}{Cada passo ganha um {\setas ✓}: envio de cada parâmetro, conferência por CRC, gravação na flash e~configuração.}
+\legendaDuas{5}{\textbf{Pronto para produção ·~verificado}, com a calibração~\textit{gravada na flash}.}{}{}
+\subtitulo[11bp]{Para terminar}
+\passos
+\passoN{\textbf{Desligue e ligue a fonte do MRU.} O sensor interno só aplica tudo ao~ligar.}
+\passoN{Em \textbf{Monitor}, confira que o MRU voltou \textbf{sincronizado}, em \textbf{CALIBRADO} e na frequência~escolhida.}
+\passoN{Guarde o certificado: em Calibração, \textbf{exportar PDF…} salva uma cópia onde você~quiser.}
+\passoN{Desligue a fonte da mesa, solte o cabo e tire o MRU. Se for instalar em outra posição, calibre de novo nessa~posição.}
+\bloco{13bp}%
+\begin{tcolorbox}[enhanced, colback=zebra, colframe=line, boxrule=0.75bp, arc=5bp, left=11bp, right=11bp, top=9bp, bottom=10bp, boxsep=0pt, before skip=0pt, after skip=0pt]
+    \rotulo{Checklist de entrega}
+    \entregas[6bp]{Certificado com parecer \textbf{APROVADO}}{Produção terminou em \textbf{Pronto para produção ·~verificado}}
+    \entregas{Calibração \textbf{gravada na flash}, com o número de série certo}{MRU desligado e ligado depois da Produção}
+    \entregas{Monitor mostra \textbf{CALIBRADO} no protocolo do HMS}{PDF do certificado e pasta da sessão guardados}
+\end{tcolorbox}
+\newpage
+
+% 12. PROBLEMAS
+\secao[diagnóstico]{!}{Quando algo dá errado}
+\p{As cores dizem o estado do MRU e da mesa em todas as telas, na barra do alto e no pé da barra~lateral.}
+\bloco{6bp}\hbox to\linewidth{\estado{dotok}{Verde}{Sincronizado e transmitindo. Pode seguir.}\hfill\estado{dotwarn}{Âmbar}{Procurando, sincronizando ou reiniciando. Espere alguns segundos.}\hfill\estado{boxred}{Vermelho}{Algo impede o trabalho. A faixa no alto diz o quê.}}\par
+\p[10bp]{Em qualquer tela, a faixa no alto diz o problema mais grave e como resolver. Exemplo com o stream~parado:}
+\bloco{5bp}\tela{515.78bp}{images/telas/faixa.png}{%
+    \moldura{0.0147}{0.6250}{0.2839}{0.2083}
+            \moldura{0.8681}{0.6146}{0.0751}{0.2292}
+            \moldura{0.9496}{0.6250}{0.0394}{0.1875}
+            \marcador{1}{0.0220}{0.7292}
+            \marcador{2}{0.8663}{0.7292}
+            \marcador{3}{0.9698}{0.8542}
+}\par
+\legendaDuas[5bp]{1}{O motivo, em~português.}{2}{O botão que resolve: aqui,~\textbf{Iniciar stream}.}
+\legendaDuas{3}{\textbf{detalhes}: os outros avisos e os eventos do~MRU.}{}{}
+\bloco{11bp}%
+\begin{dados}{colspec={Q[l, m, wd=186.98bp] Q[l, m, wd=310.78bp]}}
+    O que aparece & O que fazer \\
+    \textbf{MRU fica em \textit{aguardando}} & Fonte ligada? Meça 16 a 24 V entre o branco e o vermelho. O USB do conversor aparece no Gerenciador de Dispositivos? \\
+    \textbf{Porta com ponto de exclamação no Windows} & Falta o driver. Instale pela tela \textbf{Aplicativos} do app. \\
+    \textbf{Faixa fala em bytes ilegíveis ou baud} & Na barra do alto, deixe \textit{Baud auto} e clique em \textbf{Conectar}. \\
+    \textbf{Mesa \textit{sem dados} ou \textit{no homing}} & Espere o homing. Confira a fonte da mesa e o USB da placa. \\
+    \textbf{Mesa \textit{em falha}} & Um fim de curso foi acionado. Confira a mesa e envie \cod{\$home!} pelo terminal da~plataforma. \\
+    \textbf{Linhas do MRU não seguem as da mesa} & Marca X fora do boreste (página 4). Pare, corrija e grave de novo. \\
+    \textbf{Muitos pacotes perdidos ao salvar} & Confira o cabo e os bornes do conversor e grave de novo. \\
+    \textbf{Calibração parou com erro} & Leia a mensagem. \textit{Python incompleto}: em Ajustes, \textbf{Instalar ambiente}. \\
+    \textbf{Certificado \textit{REPROVADO}} & Confira os parafusos, a montagem e o cabo esticado e repita o ensaio. \\
+    \textbf{Produção parou num passo com {\setas ✕}} & Confira o cabo e clique de novo. O MRU só troca a calibração depois de conferir o CRC de tudo. \\
+\end{dados}\par
+\bloco{10bp}\begin{nota}[teal]{tealsoft}\textbf{Para a engenharia.} Em \textbf{Dispositivo} ficam o diagnóstico completo, os eventos do MRU desde o último boot e o terminal. Ao pedir ajuda, envie o número de série, a pasta da sessão e o certificado.\end{nota}
+\bloco{14bp}%
+\begin{tikzpicture}[x=1bp, y=1bp]
+    \fill[zebra, rounded corners=6bp] (0, 0) rectangle (\linewidth, -109.62);
+    \node[texto] at (17.25, -26.5) {\includegraphics[width=84.75bp]{images/logo.png}};
+    \node[texto] at (121.5, -13) {\caixa{377.03bp}{\tipo{9.5}{13.775}\bfseries\strut Measure Offshore · measureoffshore.com\strut\par\nointerlineskip\vspace{3.6bp}\tipo{7.6}{11.248}\mdseries\color{muted}\strut Desenvolvido no Polo de Inovação Campos dos Goytacazes (IFF/EMBRAPII), projeto PIFF-2411.0049, com o LAMCE/COPPE/UFRJ. Software registrado: SMH-Interface (BR 51 2026 004814-1) e firmware do dispositivo (BR 51 2026 004816-8). Telas do MRU Monitor v1.0.0. Informações sujeitas a alteração sem aviso prévio.\strut}};
+    \node[texto] at (121.5, -74.12) {\includegraphics[height=19.5bp]{images/iff.png}};
+    \node[texto] at (212.81, -71.12) {\includegraphics[height=25.5bp]{images/embrapii.png}};
+    \node[texto] at (297.44, -72.62) {\includegraphics[height=22.5bp]{images/lamce.png}};
+\end{tikzpicture}\par
+
+\end{document}

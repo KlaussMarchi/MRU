@@ -1,0 +1,270 @@
+\documentclass[10pt]{article}
+
+\input{settings}
+\input{utils}
+\input{B - CABEÇALHO}
+
+\hypersetup{pdftitle={Datasheet MRU Measure}, pdfauthor={Measure Offshore}, hidelinks}
+
+% CARTÃO NUMERADO DO "COMO FUNCIONA": BORDA CLARA, FILETE ROXO NO ALTO E ALTURA FIXA
+\newcommand{\cartao}[3]{%
+    \begin{tikzpicture}[x=1bp, y=1bp]
+        \fill[line, rounded corners=4.5bp] (0, 0) rectangle (122.195, -66.75);
+        \begin{scope}
+            \clip (0, 0) rectangle (122.195, -2.25);
+            \fill[purple, rounded corners=4.5bp] (0, 0) rectangle (122.195, -66.75);
+        \end{scope}
+        \fill[white, rounded corners=3bp] (0.75, -2.25) rectangle (121.445, -66);
+        \node[inner sep=0, anchor=base west, text=ink] at (6.95, -21.94) {\tipo{10}{14.5}\bfseries{\fontsize{14bp}{20.3bp}\selectfont\color{purple}#1}~#2};
+        \node[texto] at (6.95, -27.8) {\caixa{108.295bp}{\tipo{8}{10.88}\color{muted}\strut#3\strut}};
+    \end{tikzpicture}%
+}
+
+% COLUNA DA FAIXA ESCURA DA CAPA
+\newcommand{\faixa}[3]{%
+    \node[inner sep=0, anchor=base] at (#1, -19.5) {\tipo{11}{14.85}\bfseries\color{mint}#2};
+    \node[inner sep=0, anchor=base] at (#1, -32.75) {\tipo{8}{10.8}\color{lilac}#3};
+}
+
+% ITEM NUMERADO DO FORNECIMENTO
+\newcommand{\fornece}[3][5.1bp]{\bloco{#1}{\tipo{9.2}{13.34}\strut#2. #3\strut\par}}
+
+\begin{document}
+\normalsize
+
+% 1. CAPA
+\bloco{9.8bp}{\tipo{8}{8}\bfseries\espacado{10}\color{deep}\strut DATASHEET · REV. 1.0 · FIRMWARE v1.1.0\strut\par}
+\bloco{-17bp}%
+\begin{minipage}[t]{360bp}\vspace{0pt}
+    \bloco{25.7bp}{\tipo{27}{29.16}\bfseries\strut Unidade de Referência de Movimento Measure MRU\strut\par}
+    \bloco{9.5bp}{\tipo{12}{16.5}\color{muted}\strut Sensor inercial de atitude e heave para helideques e guindastes offshore, com calibração individual certificada e saída NMEA 0183 em RS-422.\strut\par}
+\end{minipage}\hfill
+\begin{minipage}[t]{135.75bp}\vspace{0pt}\includegraphics[width=135.75bp, height=153.75bp]{images/mru.png}\end{minipage}\par
+
+\bloco{17bp}%
+\begin{tikzpicture}[x=1bp, y=1bp]
+    \fill[deep, rounded corners=4.5bp] (0, 0) rectangle (\linewidth, -46.05);
+    \faixa{53.8}{Roll · Pitch · Yaw}{atitude, heave e heave rate}
+    \faixa{155.9}{até 100 Hz}{taxa de saída configurável}
+    \faixa{258}{NORMAM-27}{calculados a bordo}
+    \faixa{360.1}{RS-422 · RS-232}{NMEA 0183, JSON e LIST}
+    \faixa{462.2}{IP66}{alumínio anodizado}
+\end{tikzpicture}\par
+
+\bloco{17.95bp}%
+\colunas{246.75bp}{%
+    \secao[7.6bp]{1}{Visão geral}
+    \p{O \textbf{Measure MRU} mede continuamente a \textbf{\color{deep}atitude} da estrutura (roll, pitch e yaw), as acelerações e velocidades angulares nos três eixos e o \textbf{\color{deep}heave no ponto de interesse}, e entrega esses dados em tempo real ao sistema de monitoramento de helideque (HMS). Cada unidade é calibrada individualmente na posição em que será instalada e sai com certificado de calibração.}
+    \marca[5bp]{Heave e heave rate no ponto do helideque, por braço de~alavanca.}
+    \marca{Parâmetros da NORMAM-27 calculados a bordo, atualizados a cada segundo.}
+    \marca{Saída NMEA, JSON ou LIST até 100 Hz, por RS-422 ou RS-232.}
+    \marca{Quatro posições de montagem, selecionadas por~comando.}
+    \marca{Alumínio anodizado, IP66, 451,6 g, fixação por 4 parafusos M5.}
+}{246.75bp}{%
+    \secao[7.6bp]{2}{Aplicação}
+    \p{Pousos, decolagens e içamentos offshore dependem do movimento da unidade. A NORMAM-27 e a CAP 437 limitam a inclinação e o movimento vertical do helideque; o MRU fornece essas grandezas ao HMS de forma contínua.}
+    \marca[5.25bp]{\textbf{Helideque:} pitch, roll, inclinação e heave rate no centro do helideque.}
+    \marca{\textbf{Guindaste:} atitude e acelerações da base ou da lança.}
+    \marca{\textbf{Integração:} sentença NMEA PASHR, lida pelos HMS de~mercado.}
+    \marca{\textbf{Rastreabilidade:} certificado individual com critério de aceitação por eixo.}
+    \marca{\textbf{Suporte nacional:} fabricação, calibração e assistência no Brasil.}
+}
+
+\bloco{22.2bp}{\tipo{9}{13.05}\bfseries\espacado{5}\color{deep}\strut COMO FUNCIONA\strut\par}
+\bloco{5bp}%
+\cartao{1}{Medição}{Sensores inerciais de 6 eixos medem acelerações e velocidades angulares.}\hspace{9bp}%
+\cartao{2}{Correção}{Filtros e parâmetros de calibração levam as leituras aos eixos do navio.}\hspace{9bp}%
+\cartao{3}{Atitude e heave}{Filtro de Kalman calcula a atitude; o heave é levado ao helideque.}\hspace{9bp}%
+\cartao{4}{Saída}{NMEA, JSON ou LIST com atitude, movimento, heave e heave rate no ponto.}\par
+\newpage
+
+% 2. ESPECIFICAÇÕES
+\secao{3}{Especificações técnicas}
+\colunas{248.25bp}{%
+    \begin{especificacao}{colspec={Q[l, h, wd=76.85bp] Q[l, m, wd=154.9bp]}}
+        \grupo{Equipamento} & \\
+        Modelo & Measure MRU, unidade de referência de movimento \\
+        Medição & 6 graus de liberdade: giroscópio e acelerômetro de 3 eixos \\
+        Processamento & Embarcado: filtragem, correção, filtro de Kalman, heave e braço de alavanca \\
+        Firmware & v1.1.0, atualizável por porta serial \\
+        \grupo{Variáveis de saída} & \\
+        Atitude & Roll, pitch e yaw (°) \\
+        Movimento & Acelerações (m/s²) e velocidades angulares (°/s) nos eixos do navio \\
+        Heave & Heave (m) e heave rate (m/s) no ponto de interesse \\
+        NORMAM & Inclinação, B, C, Arf, VArf e SVArf, calculados pelo HMS com estas saídas \\
+        \grupo{Desempenho (critérios de aceitação)} & \\
+        RMS dinâmico & Roll e pitch: \textbf{{\arimo ≤} 0,50°} \\
+        RMS estático & Roll e pitch: \textbf{{\arimo ≤} 0,20°} \\
+        Fator de escala & {\arimo ≤} 0,10 \\
+        Ruído do giroscópio & {\arimo ≤} 0,30 °/s (desvio-padrão estático) \\
+        Ruído do acelerômetro & {\arimo ≤} 0,05 m/s² (desvio-padrão estático) \\
+        Inicialização & 3 min em repouso após energizar \\
+    \end{especificacao}
+}{248.25bp}{%
+    \begin{especificacao}{colspec={Q[l, h, wd=68.55bp] Q[l, m, wd=163.2bp]}}
+        \grupo{Elétrica} & \\
+        Alimentação & \textbf{16 a 24 V CC}; máximo absoluto 29 V \\
+        Proteção & Regulação interna com filtragem para fontes navais \\
+        Conector & Circular estanque, 8 vias, padrão militar \\
+        \grupo{Comunicação} & \\
+        RS-422 & Full-duplex, diferencial; canal de dados do HMS \\
+        RS-232 & Configuração, diagnóstico e stream local \\
+        USB & Porta de serviço, uso em bancada \\
+        Protocolos & NMEA 0183 (\cod{\$GPPASHR}), LIST e JSON \\
+        Taxa de saída & Configurável até \textbf{100 Hz} (padrão 100 Hz) \\
+        Baud rate & Configurável, padrão 9.600 bps \\
+        \grupo{Mecânica} & \\
+        Invólucro & Cilíndrico, alumínio anodizado anticorrosão \\
+        Dimensões & Ø101,6 × 126 mm; base 101,6 × 101,6 mm \\
+        Massa & 451,6 g \\
+        Fixação & 4 parafusos M5 na base \\
+        Vedação & \textbf{IP66}, gaxetas de silicone e prensa-cabo \\
+    \end{especificacao}
+}
+\bloco{13.5bp}\begin{nota}\textbf{Critérios de aceitação.} Os valores de desempenho são os requisitos do certificado de calibração. Cada unidade é ensaiada contra eles, e o certificado informa o valor medido e o status de cada parâmetro.\end{nota}
+\subtitulo[12.5bp]{Conteúdo do fornecimento}
+\bloco{3bp}%
+\begin{minipage}[c]{147bp}\includegraphics[width=147bp, height=163.5bp]{images/kit.png}\end{minipage}\hspace{29.8bp}%
+\begin{minipage}[c]{300bp}
+    \fornece{1}{\textbf{Unidade Measure MRU} com conector circular estanque.}
+    \fornece{2}{\textbf{Cabo de 8 vias} com terminais identificados por cor.}
+    \fornece{3}{\textbf{Certificado de calibração} individual.}
+    \fornece{4}{\textbf{Manual técnico e de instalação.}}
+    \fornece{5}{\textbf{Software de monitoramento HMS}\hspace{4bp}\raisebox{1bp}{\tikz[baseline=(t.base)]\node[fill=tagbg, rounded corners=2bp, inner xsep=3bp, inner ysep=1bp](t){\tipo{6.5}{7.8}\bfseries\espacado{5}\color{muted}\strut OPCIONAL};}}
+\end{minipage}\par
+\newpage
+
+% 3. DIMENSÕES E CONEXÕES
+\secao{4}{Dimensões e conexões}
+\figura[0.5bp]{images/figuras/dimensoes.pdf}{7.3bp}{\legenda{Figura 1 –} Vistas frontal e superior (mm). Base com 8 mm de altura; massa de 451,6 g.}
+\figura[15.2bp]{images/figuras/pinagem.pdf}{7.3bp}{\legenda{Figura 2 –} Pinagem do cabo de 8 vias e ligação típica a bordo.}
+\p[11.25bp]{As saídas Y e Z do MRU vão às entradas RX+ e RX− da estação HMS; as entradas A e B recebem TX+ e TX− quando a estação também envia comandos. A RS-232 serve à configuração. O MRU responde na porta que enviou o último comando, e o stream passa a sair por ela.}
+\bloco{6.8bp}\begin{nota}[amber]\tcbset{colback=zebra}\textbf{Atenção à polaridade.} No cabo do MRU o fio \textbf{branco é VCC} e o \textbf{vermelho é GND}. Desligue a fonte antes de conectar, confira 16 a 24 V CC nos fios 1 e 2 e aterre a malha do cabo contra interferência na RS-422.\end{nota}
+\newpage
+
+% 4. INSTALAÇÃO E ALINHAMENTO
+\secao{5}{Instalação e alinhamento}
+\p{O MRU é instalado em uma de quatro posições. O comando \cod{\color{deep}\$align:N!} grava a orientação de montagem, e ângulos, acelerações e giros passam a sair nos eixos do navio.}
+\figura[6.5bp]{images/figuras/posicoes.pdf}{5bp}{\legenda{Figura 3 –} Posições de montagem, comando de alinhamento e ângulos gravados.}
+\bloco{15bp}%
+\colunas{246.75bp}{%
+    \subtitulo{Alinhamento}
+    \marca{A marca X do tampo aponta sempre para \textbf{boreste}. Com a marca para a proa, pitch e roll trocam de lugar; para bombordo, trocam de sinal.}
+    \marca{Após o align, \textbf{desligue e ligue} o MRU: a orientação é aplicada ao energizar.}
+    \marca{A calibração vale para a posição e o align do ensaio. Mudou a posição, recalibre.}
+    \marca{Costado (parede lateral) ou marca na vertical não têm preset: consulte a Measure.}
+}{246.75bp}{%
+    \subtitulo{Montagem e verificação}
+    \passo{1}{Fixe em superfície metálica rígida, limpa e nivelada, com os 4 parafusos M5 e torque contra vibração.}
+    \passo{2}{Com a fonte desligada, conecte o cabo conforme a figura 2.}
+    \passo{3}{Energize e mantenha a estrutura em repouso por \textbf{3~minutos}.}
+    \passo{4}{Com o MRU nivelado, pitch e roll ficam próximos de 0°.~Levante a proa: o pitch sobe. Abaixe o boreste: o roll~sobe.}
+}
+\newpage
+
+% 5. COMUNICAÇÃO E PROTOCOLOS
+\secao{6}{Comunicação e protocolos}
+\p{RS-422, RS-232 e USB aceitam os mesmos comandos em texto ASCII. As configurações ficam gravadas em memória não~volátil.}
+\figura[9.5bp]{images/figuras/protocolo.pdf}{7.3bp}{\legenda{Figura 4 –} Formatos de comando e sentença NMEA 0183 de saída.}
+\bloco{14bp}%
+\colunas{248.25bp}{%
+    \begin{dados}{colspec={Q[l, h, wd=79.5bp] Q[l, m, wd=152.25bp]}}
+        Ação & Efeito \\
+        \cod{\$stream\_start!} & Liga o stream nesta porta \\
+        \cod{\$stream\_stop!} & Desliga o stream \\
+        \cod{\$settings!} & Configurações, em JSON \\
+        \cod{\$check\_sensor!} & OK ou NOT WORKING \\
+        \cod{\$firmware!} & Versão do firmware \\
+        \cod{\$align:N!} & Posição de montagem (0, 1, 2 ou 4) \\
+        \cod{\$ackoneledge!} & Teste de comunicação \\
+        \cod{\$status!} & Identidade e estado, em JSON \\
+        \cod{\$ERASE!} & Restaura os padrões \\
+    \end{dados}
+}{248.25bp}{%
+    \begin{dados}{colspec={Q[l, h, wd=66.75bp] Q[l, m, wd=126.75bp] Q[r, m, wd=30bp]}}
+        Chave & Valores & Padrão \\
+        \cod{device\_mode} & 0 NORMAL · 1 ACQUISITION & 0 \\
+        \cod{streamer\_mode} & 0 CALIBRATED · 1 RAW · 2 SCALE & 0 \\
+        \cod{protocol} & 0 JSON · 1 LIST · 2 NMEA & 0 \\
+        \cod{frequency} & Hz do stream, até 100 & 100 \\
+        \cod{baudrate} & RS-232 e RS-422 & 9600 \\
+        \cod{autostream} & 1 transmite ao ligar & 0 \\
+    \end{dados}
+}
+\bloco{13bp}\begin{nota}Cada \cod{CF:} grava a chave e \textbf{reinicia o equipamento}: envie um por vez e aguarde o retorno. Exemplo para o navio: \cod{\color{deep}CF:protocol\$2!}, \cod{\color{deep}CF:frequency\$10!}, \cod{\color{deep}CF:baudrate\$115200!}, \cod{\color{deep}CF:autostream\$1!}.\end{nota}
+\subtitulo[12bp]{Pacotes de dados}
+\bloco{6bp}%
+\begin{dados}{colspec={Q[l, h, wd=85.5bp] Q[l, m, wd=320.03bp] Q[r, m, wd=85.5bp]}}
+    Modo & Campos, na ordem & Máx. a 115.200 bps \\
+    NMEA & \cod{\$GPPASHR,pitch,roll,yaw,heave*CS} & 100 Hz \\
+    LIST / JSON & \cod{time, tmp, pitch, roll, yaw, ax, ay, az, wx, wy, wz, h, hr} & LIST 100 · JSON 65 Hz \\
+    RAW & \cod{os 12 primeiros, inteiros do sensor; h = 0} & — \\
+\end{dados}\par
+\bloco{5bp}{\tipo{8.6}{12.47}\color{muted}\strut Unidades: ângulos em °, acelerações em m/s², giros em °/s, heave em m (positivo para baixo), heave rate em m/s, temperatura em °C e tempo em s desde o início do stream. Dimensione o baud rate por baud {\arimo ≥} 10 × bytes × frequência.\strut\par}
+\newpage
+
+% 6. PROCESSAMENTO E CALIBRAÇÃO
+\secao{7}{Processamento e calibração}
+\p{Firmware e calibração seguem a mesma cadeia. Cada etapa em tempo real usa parâmetros obtidos no ensaio da própria unidade em mesa de referência, na posição de montagem de bordo.}
+\figura[10bp]{images/figuras/pipeline.pdf}{8bp}{\legenda{Figura 5 –} Do ensaio ao navio: na fábrica cada etapa é ajustada contra a mesa de referência; a bordo, o MRU repete as mesmas etapas a cada amostra.}
+\newpage
+
+% 7. CERTIFICADO, MANUTENÇÃO E DIAGNÓSTICO
+\colunas{248.25bp}{%
+    \bloco{0bp}{\tipo{9}{13.05}\bfseries\color{deep}\strut Requisitos do certificado\strut\par}
+    \bloco{8bp}%
+    \begin{dados}{colspec={Q[l, h, wd=163.5bp] Q[r, m, wd=68.25bp]}}
+        Parâmetro & Requisito \\
+        Roll e pitch, RMS estático & {\arimo ≤} 0,20° \\
+        Roll e pitch, RMS dinâmico & {\arimo ≤} 0,50° \\
+        Fator de escala & {\arimo ≤} 0,10 \\
+        Giroscópio, ruído estático & {\arimo ≤} 0,30 °/s \\
+        Acelerômetro, ruído estático & {\arimo ≤} 0,05 m/s² \\
+    \end{dados}
+}{248.25bp}{%
+    \bloco{0bp}{\tipo{9}{13.05}\bfseries\color{deep}\strut Resultados de validação\strut\par}
+    \bloco{8bp}%
+    \begin{dados}{colspec={Q[l, h, wd=152.25bp] Q[r, m, wd=79.5bp]}}
+        Métrica & Valor \\
+        Correlação com encoder, roll · pitch & \textbf{99,95 \% · 99,92 \%} \\
+        R² contra MRU de referência & 0,9995 \\
+        Erro absoluto médio (MAE) & 0,22° \\
+        RMSE & 0,27° \\
+        Precisão (repetibilidade) & 0,05° \\
+    \end{dados}
+}
+\bloco{13bp}\begin{nota}\textbf{Dados da instalação.} Informe à Measure, antes da calibração, a posição de montagem, a distância do MRU ao centro do helideque (x, y, z em metros, eixos do navio) e o período típico das ondas (5 a 20 s), usado no filtro de heave.\end{nota}
+\bloco{24.75bp}\secao{8}{Manutenção e diagnóstico}
+\colunas{246.75bp}{%
+    \subtitulo{Manutenção preventiva}
+    \p[3bp]{A cada 6 meses ou após tempestade severa:}
+    \marca{\textbf{Fixação:} torque dos 4 parafusos M5.}
+    \marca{\textbf{Vedação:} junções do cilindro; não reaperte a tampa sem sinal de folga.}
+    \marca{\textbf{Cabo:} prensa-cabo e capa, contra UV e salinidade.}
+    \p[8.5bp]{\textbf{\color{deep}Recalibração} a cada 12 meses ou sempre que a posição de montagem mudar.}
+}{246.75bp}{%
+    \subtitulo{Suporte técnico}
+    \p[3bp]{Não abra o equipamento: a abertura rompe a vedação IP66. Registre os dados da porta serial e contate a Measure com o número de série e o certificado da unidade.}
+}
+\subtitulo[21.3bp]{Resolução de problemas}
+\bloco{5.25bp}%
+\begin{dados}{colspec={Q[l, h, wd=130.5bp] Q[l, m, wd=141.75bp] Q[l, m, wd=218.78bp]}, rowsep=3.75bp, cells={font=\tipo{8.6}{11.25}}, row{1}={font=\tipo{8.6}{11.438}\semi, abovesep=3.65bp, belowsep=3.65bp}}
+    Sintoma & Causa provável & Solução \\
+    \textbf{Não liga ou não comunica} & Sem alimentação ou polaridade invertida & Meça 16 a 24 V CC entre o fio branco (VCC) e o vermelho (GND) \\
+    \textbf{Dados corrompidos} & Ruído ou baud rate diferente no terminal & Aterre a malha e confira o baud com \cod{ID:baudrate\$} \\
+    \textbf{Pacotes incompletos} & Baud insuficiente para pacote e frequência & Aumente o baud ou reduza a frequência \\
+    \textbf{Atitude oscilando parado} & Movimento na inicialização & Desligue, ligue e mantenha imóvel por 3 min \\
+    \textbf{Pitch e roll trocados} & Marca X fora de boreste & Reinstale com a marca X para boreste \\
+    \textbf{Desvio constante} & Base fora de nível ou posição não calibrada & Nivele a base; confirme align e certificado \\
+\end{dados}\par
+\bloco{29bp}%
+\begin{tikzpicture}[x=1bp, y=1bp]
+    \fill[zebra, rounded corners=6bp] (0, 0) rectangle (\linewidth, -109.62);
+    \node[texto] at (17.25, -26.5) {\includegraphics[width=84.75bp]{images/logo.png}};
+    \node[texto] at (121.5, -13) {\caixa{377.03bp}{\tipo{9.5}{13.775}\bfseries\strut Measure Offshore · measureoffshore.com\strut\par\nointerlineskip\vspace{3.6bp}\tipo{7.6}{11.248}\mdseries\color{muted}\strut Desenvolvido no Polo de Inovação Campos dos Goytacazes (IFF/EMBRAPII), projeto PIFF-2411.0049, com o LAMCE/COPPE/UFRJ. Software registrado: SMH-Interface (BR 51 2026 004814-1) e firmware do dispositivo (BR 51 2026 004816-8). Informações sujeitas a alteração sem aviso prévio.\strut}};
+    \node[texto] at (121.5, -74.12) {\includegraphics[height=19.5bp]{images/iff.png}};
+    \node[texto] at (212.81, -71.12) {\includegraphics[height=25.5bp]{images/embrapii.png}};
+    \node[texto] at (297.44, -72.62) {\includegraphics[height=22.5bp]{images/lamce.png}};
+\end{tikzpicture}\par
+
+\end{document}

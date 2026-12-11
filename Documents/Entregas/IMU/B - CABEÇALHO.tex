@@ -1,0 +1,17 @@
+% CABEÇALHO E RODAPÉ EM POSIÇÃO FIXA, COMO NO HTML: LOGO E FILETE ROXO NO ALTO, TRÊS TEXTOS SOBRE UM FILETE CLARO EMBAIXO
+\newcommand{\documento}{Datasheet Rev. 1.0}
+\newcommand{\data}{Dezembro de 2026}
+\newcommand{\rodape}{Datasheet Measure MRU · Rev. 1.0}
+
+\AddToShipoutPictureBG{%
+    \setlength{\unitlength}{1bp}%    O eso-pic VOLTA A UNIDADE PARA pt DENTRO DO GANCHO
+    \AtPageUpperLeft{%
+        \put(39.75, -43.5){\includegraphics[height=25.5bp]{images/logo.png}}%
+        \put(0, -48.75){\color{purple}\rule{\paperwidth}{0.75bp}}%
+        \put(555.526, -33.3){\makebox[0pt][r]{\tipo{8}{8}\color{muted}{\bfseries\color{ink}Measure MRU}\hspace{3.2bp}|\hspace{3.2bp}\documento}}%
+    }%
+    \AtPageLowerLeft{%
+        \put(0, 33){\color{line}\rule{\paperwidth}{0.75bp}}%
+        \put(39.75, 21.75){\makebox[515.78bp][s]{\tipo{7}{10.15}\color{muted}Measure Offshore · measureoffshore.com\hfill\data\hfill\rodape}}%
+    }%
+}

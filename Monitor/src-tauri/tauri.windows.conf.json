@@ -1,0 +1,8 @@
+{
+  "bundle": {
+    "resources": {
+      "apps/Kernel/IMU_GUI/": "apps/Kernel/IMU_GUI/",
+      "apps/Drivers/": "apps/Drivers/"
+    }
+  }
+}

@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState } from 
 import { listen } from '@tauri-apps/api/event'
 import { call, sleep, getStored, setStored, Series, ACQUISITION_BAUD } from '../utils'
 import { compareVersions, getIssues, hasDiagnostics } from '../utils/diagnostics'
+import { useGlobalContext } from './GlobalContext'
 
 const DeviceContext = createContext(undefined)
 const LiveContext   = createContext(undefined)
@@ -18,6 +19,15 @@ const PROOF   = 12      // s RODANDO PARA O FIRMWARE NOVO TER SAÍDO DA PROVA DE
 const PROVING = 25000   // ms ESPERANDO ESSA PROVA
 const QUIET   = 600     // s LIGADO SEM CAIR PARA OS REINÍCIOS DE ANTES DEIXAREM DE SER NOTÍCIA
 const HEALTH  = {supported: null, info: null, log: [], reboots: 0, deltas: {errors: 0, invalid: 0, skipped: 0}}
+const SEARCH  = 3000    // ms ENTRE O FIM DE UMA BUSCA AUTOMÁTICA SEM ACHAR E A PRÓXIMA
+const LOST    = 6000    // ms COM A PORTA CAÍDA ATÉ PROCURAR EM OUTRAS: O CABO PODE TER VOLTADO COM OUTRO NOME (OUTRA COM, OUTRO ttyACM)
+const DRIVERS = 30000   // ms ENTRE AS PERGUNTAS AO WINDOWS SOBRE OS CONVERSORES ENQUANTO A BUSCA NÃO ACHA NADA: CADA UMA É UM POWERSHELL
+const CHOICES = {mru: {port: 'auto', baud: 'auto'}, table: {port: 'auto', baud: 'auto'}}    // A BARRA DE CONEXÃO NA PRIMEIRA VEZ: TODAS AS PORTAS, BAUD AUTOMÁTICO
+const TABLE   = 460800  // A PLATAFORMA DE REFERÊNCIA: Serial.begin(BAUD) FIXO
+const STAGES  = {idle: 'no nível, esperando', homing: 'no homing', still: 'parada', pitch: 'em pitch', roll: 'em roll', rest: 'em repouso', fault: 'em falha'}
+const EVENTS  = ['$HOMED!', '$FAULT:', '$OK:home!', '$OK:motion_start!', '$OK:motion_stop!']    // O QUE A PLATAFORMA AVISA AO MUDAR DE ETAPA: O $status! GUARDADO FICOU VELHO
+const RESTART = /^(MICRS|CF:|\$ERASE!)/      // O QUE, DIGITADO NO TERMINAL, REINICIA O MRU
+const STREAM  = /\$stream_(start|stop)!/     // O QUE MUDA O streaming DO $status! GUARDADO
 
 
 export function useDevice(){
@@ -34,13 +44,14 @@ export function useLive(){
 }
 
 export function useIssues(){
-    const {links, ports, health, update, getSeries} = useDevice()
+    const {links, health, update, bridges, os, getSeries} = useDevice()
     const {stats, trend} = useLive()
-    return useMemo(() => update?.status == 'running' ? [] : getIssues({link: links.mru, stat: stats.mru, table: links.table, tableStat: stats.table, health, trend, ports, series: getSeries('mru')}), [links, ports, health, update, stats, trend])
+    return useMemo(() => update?.status == 'running' ? [] : getIssues({link: links.mru, stat: stats.mru, table: links.table, tableStat: stats.table, health, trend, bridges, os, series: getSeries('mru')}), [links, bridges, os, health, update, stats, trend])
 }
 
-// A CONEXÃO COM O MRU E A PLATAFORMA DE REFERÊNCIA, VIVA EM TODAS AS TELAS: LEITURA CONTÍNUA, SINCRONIZAÇÃO, COMANDOS, CONFIGURAÇÃO COM REINÍCIO E O BANCO SIMULADO
+// A CONEXÃO COM O MRU E A PLATAFORMA VIVA EM TODAS AS TELAS: ACHA E VOLTA SOZINHA, LÊ, SINCRONIZA, CONFIGURA, VÊ OS DRIVERS DO WINDOWS E O BANCO SIMULADO
 export function DeviceProvider({children}){
+    const {defaults} = useGlobalContext()
     const [links, setLinks]           = useState({mru: IDLE, table: IDLE})
     const [live, setLive]             = useState({stats: {}, trend: null, recording: null, version: 0, texts: 0})
     const [ports, setPorts]           = useState([])
@@ -48,8 +59,10 @@ export function DeviceProvider({children}){
     const [simulation, setSimulationState] = useState({...getStored('simulation', {enabled: false, scenario: 'table'}), fault: ''})
     const [health, setHealthState]    = useState(HEALTH)
     const [flashing, setFlashing]     = useState(null)
+    const [bridges, setBridges]       = useState([])
+    const [choices, setChoices]       = useState({...CHOICES, ...getStored('connection', {})})
 
-    const series     = useRef({mru: new Series(200 * 1200), table: new Series(100 * 1200)})    // 20 MIN NA TAXA MÁXIMA DE CADA UM
+    const series     = useRef({mru: new Series(200 * 1200), table: new Series(200 * 1200)})    // 20 MIN NA TAXA MÁXIMA DE CADA UM
     const texts      = useRef({mru: [], table: []})
     const cursors    = useRef({})
     const busy       = useRef(false)
@@ -64,13 +77,28 @@ export function DeviceProvider({children}){
     const misses     = useRef(0)
     const updating   = useRef(false)
     const expected   = useRef(false)
+    const epoch      = useRef(0)    // SOBE A CADA REINÍCIO E DESCONEXÃO: RESPOSTA PEDIDA ANTES É DE OUTRO BOOT
     const job        = useRef(null)
+    const ready      = useRef(false)
+    const auto       = useRef({mru: true, table: false})    // O MRU O APP PROCURA DESDE A ABERTURA; A PLATAFORMA SÓ DEPOIS DE CONECTADA UMA VEZ. DESCONECTAR À MÃO DESLIGA
+    const tokens     = useRef({mru: 0, table: 0})
+    const searching  = useRef({})
+    const searchedAt = useRef({mru: 0, table: 0})
+    const lostSince  = useRef({})
+    const queue      = useRef(Promise.resolve())
+    const driverAt   = useRef(0)
+    const choicesRef = useRef(choices)
+    const portsRef   = useRef(ports)
+    const osRef      = useRef(null)
+    const os         = defaults?.os
     linksRef.current  = links
     healthRef.current = health
+    portsRef.current  = ports
+    osRef.current     = os
 
     useEffect(() => {
         const unlisten = listen('discover', event => setDiscovery(event.payload))
-        call('simulation_set', simulation).then(refreshPorts)
+        call('simulation_set', simulation).then(refreshPorts).finally(() => { ready.current = true })
         return () => { unlisten.then(stop => stop()) }
     }, [])
 
@@ -109,6 +137,9 @@ export function DeviceProvider({children}){
 
                     if(role == 'mru' && snapshot.texts.some(text => text.kind == 'log' && !text.text.startsWith('#W')))    // O ESTADO DO MRU MUDOU: A FAIXA NÃO ESPERA O PRÓXIMO PERÍODO
                         asked.current = 0
+
+                    if(role == 'table' && snapshot.texts.some(text => EVENTS.some(event => text.text.includes(event))))
+                        syncTable()
                 }
 
                 cursors.current[role] = {sample: snapshot.sample_seq, text: snapshot.text_seq}
@@ -151,7 +182,12 @@ export function DeviceProvider({children}){
         const link = linksRef.current.mru
         updateTrend(stat)
 
-        if(watching.current || updating.current || latest.current.recording)
+        if(updating.current || latest.current.recording)
+            return
+
+        ROLES.forEach(maintain)
+
+        if(watching.current)
             return
 
         const now     = Date.now()
@@ -173,7 +209,7 @@ export function DeviceProvider({children}){
             if(link.state == 'synced' && healthRef.current.supported)
                 await readHealth()
 
-            if(link.state == 'open' && link.lost)    // ELE ESTAVA RESPONDENDO: VOLTA SOZINHO QUANDO RESPONDER DE NOVO
+            if(link.state == 'open')    // PORTA ABERTA E MRU MUDO (REINICIANDO, RECÉM-LIGADO OU PAROU DE RESPONDER): PERGUNTA DE NOVO, E SINCRONIZA QUANDO ELE RESPONDER
                 await recoverLink()
         }
         finally {
@@ -193,7 +229,11 @@ export function DeviceProvider({children}){
     }
 
     async function readHealth(){
+        const boot = epoch.current
         const text = await ask('$diagnostics!', ['"uptime"']).catch(() => null)
+
+        if(boot != epoch.current)    // O RETRATO DO BOOT ANTERIOR CONSUMIRIA O expected E VOLTARIA COMO before, CONTANDO O REINÍCIO DO APP COMO QUEDA
+            return
 
         if(!text){
             misses.current++
@@ -244,15 +284,92 @@ export function DeviceProvider({children}){
             await readHealth()
     }
 
+    // SEM APARELHO E COM A BUSCA AUTOMÁTICA LIGADA, PROCURA DE NOVO; COM A PORTA CAÍDA HÁ MAIS DE LOST, PROCURA NAS OUTRAS (A CAÍDA O BACKEND SEGUE REABRINDO)
+    function maintain(role){
+        const link = linksRef.current[role]
+        const stat = latest.current.stats[role]
+        const now  = Date.now()
+        const down = Boolean(link.port && stat && !stat.connected && ['open', 'synced'].includes(link.state))
+        lostSince.current[role] = down ? lostSince.current[role] ?? now : null
+
+        if(!ready.current || !auto.current[role] || searching.current[role] || recovering.current[role] || now - searchedAt.current[role] < SEARCH)
+            return
+
+        if(['off', 'waiting', 'error'].includes(link.state))
+            return connect(role, {...getChoice(role), quiet: true})
+
+        if(down && now - lostSince.current[role] > LOST)
+            relocate(role)
+    }
+
+    // A PORTA DO APARELHO SUMIU E NÃO VOLTOU: COM A PORTA AUTOMÁTICA, ELE PODE TER VOLTADO EM OUTRA; ACHADO LÁ, A CONEXÃO MUDA PARA ELA
+    async function relocate(role){
+        const {port, baud} = getChoice(role)
+
+        if(port)
+            return
+
+        const token = tokens.current[role]
+        searching.current[role] = true
+
+        try {
+            const scan  = await discover(role, null, baud)
+            const found = scan.found
+
+            if(!found || token != tokens.current[role] || latest.current.stats[role]?.connected)
+                return
+
+            await open(role, found.port, found.baud)
+            lostSince.current[role] = null
+
+            await sync(role)
+        }
+        catch {
+            return
+        }
+        finally {
+            searching.current[role] = false
+            searchedAt.current[role] = Date.now()
+        }
+    }
+
+    // UMA BUSCA POR VEZ, DO MRU OU DA PLATAFORMA: DUAS AO MESMO TEMPO DISPUTARIAM AS MESMAS PORTAS
+    function discover(role, port, baud){
+        const scan = queue.current.then(() => call('discover', {role, port, baud}))
+        queue.current = scan.catch(() => null)
+        return scan
+    }
+
+    // A PORTA E O BAUD DA BARRA DE CONEXÃO; AUTOMÁTICO É null. A PLATAFORMA É SEMPRE 460800 E O USB NATIVO IGNORA O BAUD
+    function getChoice(role){
+        const {port, baud} = choicesRef.current[role]
+        const fixed = port == 'auto' ? null : port
+        const usb   = portsRef.current.find(item => item.name == port)?.kind == 'usb'
+        return {port: fixed, baud: role == 'table' ? (fixed ? TABLE : null) : baud == 'auto' || usb ? null : Number(baud)}
+    }
+
+    function setChoice(role, choice){
+        choicesRef.current = {...choicesRef.current, [role]: {...choicesRef.current[role], ...choice}}
+        setChoices(choicesRef.current)
+        setStored('connection', choicesRef.current)
+    }
+
+    // OS CONVERSORES QUE O WINDOWS VÊ E SE TÊM DRIVER; NO LINUX A LISTA VEM VAZIA
+    async function checkDrivers(){
+        driverAt.current = Date.now()
+        const list = await call('driver_check').catch(() => [])
+        setBridges(current => JSON.stringify(current) == JSON.stringify(list) ? current : list)
+        return list
+    }
+
     // A TELA RECARREGOU COM O BACKEND AINDA CONECTADO: RETOMA O APARELHO EM VEZ DE ABRIR DE NOVO
     async function recover(role, snapshot){
+        auto.current[role] = true
         recovering.current[role] = true
         const info = (await refreshPorts()).find(item => item.name == snapshot.port)
         setLink(role, {state: 'open', port: snapshot.port, baud: snapshot.baud, kind: info?.kind ?? 'converter', simulated: snapshot.port.startsWith('sim:'), label: info?.label ?? snapshot.port, message: ''})
 
-        if(role == 'mru')
-            await sync(role)
-
+        await sync(role)
         recovering.current[role] = false
     }
 
@@ -262,7 +379,7 @@ export function DeviceProvider({children}){
 
     async function refreshPorts(){
         const list = await call('list_ports')
-        setPorts(list)
+        setPorts(current => JSON.stringify(current) == JSON.stringify(list) ? current : list)
         return list
     }
 
@@ -287,10 +404,14 @@ export function DeviceProvider({children}){
         series.current[role].clear()
         texts.current[role] = []
         const info = (await refreshPorts()).find(item => item.name == port)
-        setLink(role, {state: 'open', port, baud, kind: info?.kind ?? 'converter', simulated: port.startsWith('sim:'), label: info?.label ?? port, message: ''})
+        setLink(role, {state: 'open', port, baud, kind: info?.kind ?? 'converter', simulated: port.startsWith('sim:'), label: info?.label ?? port, message: '', busy: false, scan: null})
     }
 
+    // QUEM DESCONECTA À MÃO QUER A PORTA LIVRE: A BUSCA AUTOMÁTICA DESTE PAPEL PARA ATÉ O PRÓXIMO CONECTAR
     async function disconnect(role){
+        auto.current[role] = false
+        tokens.current[role]++
+        epoch.current++
         await call('disconnect', {role})
         delete cursors.current[role]
         setLink(role, IDLE)
@@ -299,30 +420,54 @@ export function DeviceProvider({children}){
             setHealth(HEALTH)
     }
 
-    // PORTA E BAUD PEDIDOS OU, SEM ELES, A DESCOBERTA (PORTA FICTÍCIA INCLUSIVE); O MRU ACHADO JÁ SAI SINCRONIZADO
-    async function connect(role, {port = null, baud = null} = {}){
-        setLink(role, {state: 'searching', message: 'procurando...'})
+    // quiet É A BUSCA AUTOMÁTICA: A BARRA FICA EM waiting (OU NO error QUE A FAIXA EXPLICA) E NÃO ACHAR NÃO É ERRO; DESCONECTAR DURANTE A BUSCA DESCARTA O ACHADO
+    async function connect(role, {port = null, baud = null, quiet = false} = {}){
+        const token  = ++tokens.current[role]
+        const failed = quiet && linksRef.current[role].state != 'error' ? 'waiting' : 'error'
+        auto.current[role] = true
+        searching.current[role] = true
+        setLink(role, quiet ? {state: failed, busy: true} : {state: 'searching', message: 'procurando...', scan: null})
 
         try {
-            if(port && baud){
-                await open(role, port, baud)
-                return role == 'mru' ? await sync(role) : true
-            }
+            const list = await refreshPorts()
 
-            await refreshPorts()
-            const found = await call('discover', {role, port, baud})
-
-            if(!found){
-                setLink(role, {...IDLE, state: 'error', message: role == 'mru' ? 'nenhum MRU respondeu: confira cabo, alimentação e baud, ou ligue a simulação em Ajustes' : 'nenhuma plataforma transmitindo a 115200 bps'})
+            if(quiet && port && !list.some(item => item.name == port)){
+                setLink(role, {...IDLE, state: failed, message: `${port.split(/[\\/]/).pop()} não está ligada`})
                 return false
             }
 
-            await open(role, found.port, found.baud)
-            return role == 'mru' ? await sync(role) : true
+            if(port && baud){
+                await open(role, port, baud)
+                return await sync(role)
+            }
+
+            const scan = await discover(role, port, baud)
+
+            if(token != tokens.current[role])
+                return false
+
+            if(!scan.found){
+                const names = scan.probes.map(probe => probe.port.split(/[\\/]/).pop()).join(', ')
+                setLink(role, {...IDLE, state: failed, scan, message: !scan.probes.length ? 'nenhuma porta serial livre' : `${role == 'mru' ? 'nenhum MRU' : 'nenhuma plataforma'} em ${names}`})
+
+                if(osRef.current == 'windows' && Date.now() - driverAt.current > (quiet ? DRIVERS : 0))
+                    checkDrivers()
+
+                return false
+            }
+
+            await open(role, scan.found.port, scan.found.baud)
+            return await sync(role)
         }
         catch(error) {
-            setLink(role, {...IDLE, state: 'error', message: String(error)})
+            if(token == tokens.current[role])
+                setLink(role, {...IDLE, state: failed, message: String(error)})
+
             return false
+        }
+        finally {
+            searching.current[role] = false
+            searchedAt.current[role] = Date.now()
         }
     }
 
@@ -331,7 +476,29 @@ export function DeviceProvider({children}){
     }
 
     async function send(message, role = 'mru', ending = '\r\n'){
-        return call('send', {role, message, ending})
+        if(role == 'mru' && RESTART.test(message))
+            expectRestart()
+
+        const answer = await call('send', {role, message, ending})
+
+        if(role == 'mru' && STREAM.test(message))
+            await refreshStatus()
+
+        return answer
+    }
+
+    // O REINÍCIO QUE O APP OU O TÉCNICO MANDOU NÃO É QUEDA
+    function expectRestart(){
+        expected.current = true
+        epoch.current++
+    }
+
+    // O $status! DA SINCRONIZAÇÃO DIZ SE O STREAM ESTÁ LIGADO: DEPOIS DE UM $stream_start! OU $stream_stop! A FAIXA ACUSARIA O ESTADO ANTERIOR
+    async function refreshStatus(){
+        const status = await ask('$status!', ['"firmware"']).then(JSON.parse).catch(() => null)
+
+        if(status)
+            setLink('mru', {status, syncedAt: Date.now()})
     }
 
     function getSeries(role = 'mru'){
@@ -349,6 +516,9 @@ export function DeviceProvider({children}){
 
     // ACK DO PIPELINE PRINCIPAL E O RETRATO DO MRU ($status!, $settings!); FIRMWARE ANTIGO SEM $status! SÓ CONFIRMA O ACK
     async function sync(role = 'mru', attempts = 3){
+        if(role == 'table')
+            return syncTable()
+
         setLink(role, {state: 'syncing', message: 'sincronizando...'})
 
         for(let attempt = 0; attempt < attempts; attempt++){
@@ -372,6 +542,24 @@ export function DeviceProvider({children}){
 
         setLink(role, {state: 'open', message: 'a porta está aberta, mas o MRU não respondeu o ACK'})
         return false
+    }
+
+    // A PLATAFORMA: ACK, O $status! (ETAPA DO PROGRAMA, HOMING, FALHA) E O STREAM LIGADO, QUE ELA SÓ ENVIA DEPOIS DO $stream_start!
+    async function syncTable(){
+        try {
+            await query('$ackoneledge!', ['$MICACK!'], 1500, 'table')
+            const status = await query('$status!', ['"device"'], 2000, 'table').then(JSON.parse)
+
+            if(!status.streaming)
+                await send('$stream_start!', 'table')
+
+            setLink('table', {state: 'synced', status: {...status, streaming: true}, firmware: status.firmware, message: `firmware ${status.firmware} · ${STAGES[status.stage] ?? status.stage}`})
+            return true
+        }
+        catch {
+            setLink('table', {state: 'open', message: 'a porta está aberta, mas a plataforma não respondeu o ACK'})
+            return false
+        }
     }
 
     // OS CS: VALEM NUM REINÍCIO SÓ; FIRMWARE ANTIGO RECEBE CF: E REINICIA A CADA UM. O BAUD DA UART PODE MUDAR NO CAMINHO
@@ -402,7 +590,7 @@ export function DeviceProvider({children}){
     // ESPERA O BOOT E VOLTA A FALAR COM O MRU: NO CONVERSOR (E NA PORTA FICTÍCIA) O BAUD SEGUE O device_mode E O baudrate GRAVADOS
     async function reboot(settings = {}, report = () => null){
         const link = linksRef.current.mru
-        expected.current = true
+        expectRestart()
         setHealth({info: null, deltas: HEALTH.deltas})    // O RETRATO É DO BOOT ANTERIOR
         setLink('mru', {state: 'rebooting', message: 'reiniciando...'})
         await sleep(BOOT)
@@ -512,7 +700,7 @@ export function DeviceProvider({children}){
             call('job_cancel', {id: job.current})
     }
 
-    const value = useMemo(() => ({links, ports, discovery, simulation, health, update: flashing, setUpdate: setFlashing, setSimulation, refreshPorts, connect, disconnect, sync, query, send, configure, reboot, updateFirmware, cancelUpdate, getSeries, getTexts, clearTexts, setLink}), [links, ports, discovery, simulation, health, flashing])
+    const value = useMemo(() => ({links, ports, discovery, simulation, health, bridges, os, choices, update: flashing, setUpdate: setFlashing, setSimulation, setChoice, getChoice, refreshPorts, checkDrivers, connect, disconnect, sync, query, send, configure, reboot, updateFirmware, cancelUpdate, getSeries, getTexts, clearTexts, setLink}), [links, ports, discovery, simulation, health, bridges, os, choices, flashing])
     return (
         <DeviceContext.Provider value={value}>
             <LiveContext.Provider value={live}>{children}</LiveContext.Provider>

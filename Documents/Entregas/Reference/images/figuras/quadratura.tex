@@ -1,0 +1,38 @@
+% OS CANAIS A E B DE DOIS PULSOS COM O ESTADO E A CONTAGEM DE CADA QUARTO, E O CICLO DE ESTADOS QUE DÁ O SENTIDO
+\begin{tikzpicture}[x=1bp, y=1bp, line cap=round, line join=round]
+    \useasboundingbox (0, 0) rectangle (515.78, -156);
+
+    % SINAIS
+    \node[texto] at (0, 0) {\painel{Sinais A e B}};
+    \fill[zebra, rounded corners=4bp] (0, -18) rectangle (338, -156);
+    \foreach \x in {80, 110, ..., 290} \draw[line, line width=0.75bp, dash pattern=on 2bp off 2bp] (\x, -28) -- (\x, -104);
+    \draw[purple, line width=1.5bp] (64, -58) -- (80, -58) -- (80, -36) -- (140, -36) -- (140, -58) -- (200, -58) -- (200, -36) -- (260, -36) -- (260, -58) -- (322, -58);
+    \draw[teal, line width=1.5bp] (64, -96) -- (110, -96) -- (110, -74) -- (170, -74) -- (170, -96) -- (230, -96) -- (230, -74) -- (290, -74) -- (290, -96) -- (322, -96);
+    \node[inner sep=0, anchor=base west] at (10, -50) {\rotb{\color{purple}A}};
+    \node[inner sep=0, anchor=base west] at (10, -88) {\rotb{\color{teal}B}};
+    \node[inner sep=0, anchor=base west] at (10, -118) {\rot{estado AB}};
+    \node[inner sep=0, anchor=base west] at (10, -131) {\rot{contagem}};
+    \foreach \x/\s/\n [count=\i] in {72/00/0, 95/10/1, 125/11/2, 155/01/3, 185/00/4, 215/10/5, 245/11/6, 275/01/7, 306/00/8} {
+        \node[inner sep=0, anchor=base] at (\x, -118) {\tipo{6.6}{8}\ttfamily\color{ink}\s};
+        \node[inner sep=0, anchor=base] at (\x, -131) {\tipo{6.6}{8}\bfseries\color{deep}\n};
+    }
+    \draw[deep, line width=0.75bp] (80, -138) -- (80, -142) -- (200, -142) -- (200, -138);
+    \node[inner sep=0, anchor=base] at (140, -151) {\rot{1 pulso = 4 contagens = 0,072°}};
+    \draw[purple, line width=0.75bp, -{Latex[length=3.5bp]}] (240, -146) -- (310, -146);
+    \node[inner sep=0, anchor=base east] at (236, -149) {\rot{eixo subindo}};
+
+    % SENTIDO
+    \node[texto] at (352, 0) {\painel{Sentido}};
+    \fill[zebra, rounded corners=4bp] (352, -18) rectangle (515.78, -156);
+    \begin{scope}[shift={(433.89, -78)}]
+        \foreach \a in {75, -15, -105, -195} \draw[purple, line width=1.1bp, -{Latex[length=4bp]}] (\a:46) arc (\a:\a - 60:46);
+        \foreach \a in {15, 105, 195, 285} \draw[muted, line width=0.9bp, -{Latex[length=3.5bp]}] (\a:17) arc (\a:\a + 60:17);
+        \foreach \a/\s in {90/00, 0/10, -90/11, 180/01} {
+            \fill[white, draw=purple, line width=1bp] (\a:32) circle (10bp);
+            \node[inner sep=0] at (\a:32) {\tipo{7}{8}\ttfamily\bfseries\color{ink}\s};
+        }
+        \node[inner sep=0] at (45:55) {\tipo{7}{8}\bfseries\color{purple}+1};
+        \node[inner sep=0] at (0, 0) {\tipo{6.6}{8}\bfseries\color{muted}−1};
+    \end{scope}
+    \node[inner sep=0, anchor=base west] at (362, -136) {\caixa{148bp}{\rot{Roxo: A adiantado, soma. Cinza: B adiantado, subtrai. 00↔11 ou 10↔01: borda perdida, vira \cod{errors}.}}};
+\end{tikzpicture}

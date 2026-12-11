@@ -1,0 +1,741 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Manual de Calibração MRU Measure</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;600&family=Source+Sans+3:wght@400;500;600;700&display=block">
+<style>
+@page { size:A4; margin:0 }
+:root {
+  --purple:#6b39bd; --deep:#3c0f78; --ink:#1f1a2e; --muted:#615b70; --line:#ddd6ea;
+  --soft:#f1ecf9; --zebra:#f6f4f9; --mint:#8fe0d3; --lilac:#e6e0f2;
+  --teal:#2a9d8f; --teal-ink:#1d7468; --teal-soft:#e8f5f2; --amber:#d68910; --amber-ink:#7f5310; --amber-soft:#fbf3e4;
+  --red:#c0392b; --red-soft:#fbeceb; --green:#1e8a4c; --green-soft:#e7f5ec;
+  --pitch:#2a78d6; --roll:#eb6834;
+}
+* { box-sizing:border-box; margin:0; padding:0 }
+html, body { background:#fff; -webkit-print-color-adjust:exact; print-color-adjust:exact }
+body { font-family:'Source Sans 3', sans-serif; font-size:10pt; line-height:1.45; color:var(--ink) }
+p, li { text-wrap:pretty }
+b, strong { font-weight:700 }
+code, .mono { font-family:'Source Code Pro', monospace; font-size:.88em }
+.nw { white-space:nowrap }
+.accent { color:var(--deep) }
+
+.page { position:relative; width:210mm; height:297mm; overflow:hidden; padding:57pt 39.75pt 0; break-after:page }
+.top { position:absolute; inset:0 0 auto 0; height:48.75pt; border-bottom:.75pt solid var(--purple) }
+.top img { position:absolute; left:39.75pt; top:18pt; height:25.5pt }
+.top span { position:absolute; right:39.75pt; top:27.3pt; font-size:8pt; line-height:1; color:var(--muted) }
+.top span b { color:var(--ink) }
+.bottom { position:absolute; inset:auto 0 0 0; height:33.75pt; border-top:.75pt solid var(--line); padding:4.5pt 39.75pt 0; display:flex; justify-content:space-between; font-size:7pt; color:var(--muted) }
+
+h2 { display:flex; align-items:center; gap:6.75pt; font-size:12pt; line-height:1; font-weight:700; text-transform:uppercase; padding-bottom:4.5pt; border-bottom:.75pt solid var(--purple); margin-bottom:8pt }
+h2 span { position:relative; top:.75pt; display:inline-flex; align-items:center; justify-content:center; width:15.75pt; height:15.75pt; background:var(--purple); color:#fff; font-size:10pt }
+h2 small { margin-left:auto; font-size:8pt; font-weight:600; letter-spacing:.04em; color:var(--muted); text-transform:none }
+h3 { font-size:10pt; font-weight:700; color:var(--deep); line-height:1.4 }
+.lead { font-size:10pt; color:var(--ink) }
+.label { font-size:7.5pt; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--deep) }
+.cols { display:grid; grid-template-columns:1fr 1fr; column-gap:20pt }
+.cols.wide-left { grid-template-columns:1.25fr 1fr }
+.cols.wide-right { grid-template-columns:1fr 1.3fr }
+.gap { margin-top:9pt }
+.gap-s { margin-top:5pt }
+
+ul.bullets { list-style:none }
+ul.bullets li { position:relative; padding-left:11pt; margin-top:2.5pt }
+ul.bullets li::before { content:'▸'; position:absolute; left:.5pt; color:var(--purple); font-family:'DejaVu Sans', sans-serif }
+
+/* PASSOS NUMERADOS: O NÚMERO É O MESMO DO MARCADOR NA TELA */
+ol.do { list-style:none; counter-reset:do }
+ol.do > li { counter-increment:do; position:relative; padding-left:19pt; margin-top:5pt; font-size:9.4pt; line-height:1.4 }
+ol.do > li::before { content:counter(do); position:absolute; left:0; top:.5pt; width:13.5pt; height:13.5pt; border-radius:50%; background:var(--purple); color:#fff; font-size:8pt; font-weight:700; display:flex; align-items:center; justify-content:center }
+ol.do.letters > li::before { content:counter(do, upper-alpha); background:var(--deep) }
+ol.do > li b { color:var(--ink) }
+ol.do > li small { display:block; color:var(--muted); font-size:8.4pt; line-height:1.35; margin-top:1pt }
+
+.note { background:var(--soft); border-left:2.25pt solid var(--purple); padding:7pt 8.4pt; font-size:8.8pt; line-height:1.42; border-radius:0 3pt 3pt 0 }
+.note.warn { background:var(--amber-soft); border-left-color:var(--amber) }
+.note.bad { background:var(--red-soft); border-left-color:var(--red) }
+.note.ok { background:var(--green-soft); border-left-color:var(--green) }
+.note.teal { background:var(--teal-soft); border-left-color:var(--teal) }
+.note b:first-child { color:var(--ink) }
+
+figure { position:relative }
+figure svg { display:block; margin:0 auto; overflow:visible }
+figcaption { font-size:7.8pt; color:var(--muted); line-height:1.4; margin-top:5pt; text-align:center }
+figcaption b { color:var(--deep) }
+svg text { font-family:'Source Sans 3', sans-serif }
+svg .t { font-size:7px; fill:#262330 }
+svg .tb { font-size:7.4px; font-weight:700; fill:#262330 }
+svg .tm { font-size:6.2px; fill:#615b70 }
+svg .ts { font-size:5.6px; fill:#615b70 }
+svg .tp { font-size:7.2px; font-weight:700; fill:#3c0f78 }
+svg .mono { font-family:'Source Code Pro', monospace }
+
+table { border-collapse:collapse; width:100% }
+table.data { font-size:8.5pt; line-height:1.3 }
+table.data th { background:var(--deep); color:#fff; font-weight:600; text-align:left; padding:3.4pt 4.5pt; white-space:nowrap }
+table.data td { padding:3pt 4.5pt; border-bottom:.75pt solid var(--line); vertical-align:middle }
+table.data tr:nth-child(even) td { background:var(--zebra) }
+table.data code { font-size:7.6pt }
+.wire { display:inline-block; width:15pt; height:5pt; border-radius:2.5pt; border:.6pt solid #262330; vertical-align:1pt; margin-right:4pt }
+
+/* TELAS DO APP: CAPTURA COM MARCADORES NUMERADOS E MOLDURAS SOBRE O QUE O TÉCNICO OLHA OU CLICA */
+.shot { position:relative; border:.75pt solid #cfc8dc; border-radius:5pt; overflow:hidden; background:#f5f6f8 }
+.shot img { display:block; width:100% }
+.shot .crop { position:relative; overflow:hidden }
+.pin { position:absolute; transform:translate(-50%, -50%); width:15pt; height:15pt; border-radius:50%; background:var(--purple); color:#fff; font-size:8.6pt; font-weight:700; font-style:normal; display:flex; align-items:center; justify-content:center; border:1.5pt solid #fff; box-shadow:0 0 0 .75pt var(--purple) }
+.pin.dark { background:var(--deep); box-shadow:0 0 0 .75pt var(--deep) }
+.box { position:absolute; border:1.6pt solid var(--purple); border-radius:4pt; background:rgba(107, 57, 189, .07) }
+.box.red { border-color:#d9342b; background:rgba(217, 52, 43, .06) }
+.box.green { border-color:var(--green); background:rgba(30, 138, 76, .06) }
+.click { position:absolute; transform:translate(-20%, -10%); width:15pt; height:18pt }
+.shot-title { display:flex; align-items:baseline; gap:6pt; font-size:8pt; color:var(--muted); margin-bottom:3pt }
+.shot-title b { font-size:8.6pt; color:var(--deep); letter-spacing:.04em; text-transform:uppercase }
+
+/* LEGENDA DOS MARCADORES AO LADO OU ABAIXO DA TELA */
+.legend { list-style:none; display:grid; gap:4.5pt }
+.legend.two { grid-template-columns:1fr 1fr; column-gap:16pt }
+.legend li { display:grid; grid-template-columns:14pt 1fr; column-gap:6pt; align-items:start; font-size:8.9pt; line-height:1.36 }
+.legend li > i { width:13.5pt; height:13.5pt; border-radius:50%; background:var(--purple); color:#fff; font-style:normal; font-size:7.8pt; font-weight:700; display:flex; align-items:center; justify-content:center; margin-top:.5pt }
+.legend li > i.dark { background:var(--deep) }
+.legend li span small { display:block; font-size:8pt; color:var(--muted); line-height:1.32 }
+
+/* SELO DE CONFERÊNCIA: CERTO, ATENÇÃO, ERRADO */
+.status { display:grid; grid-template-columns:repeat(3, 1fr); gap:7pt }
+.status > div { border:.75pt solid var(--line); border-radius:5pt; padding:6pt 7pt; font-size:8.2pt; line-height:1.35; color:var(--muted) }
+.status > div b { display:flex; align-items:center; gap:5pt; font-size:8.8pt; color:var(--ink); margin-bottom:2pt }
+.status i { flex:none; width:8pt; height:8pt; border-radius:50% }
+.status .ok i { background:#12a150 } .status .ok { border-top:2.25pt solid #12a150 }
+.status .warn i { background:#e0a11b } .status .warn { border-top:2.25pt solid #e0a11b }
+.status .bad i { background:#d9342b } .status .bad { border-top:2.25pt solid #d9342b }
+
+/* CAPA */
+.eyebrow { font-size:8pt; font-weight:700; letter-spacing:.1em; color:var(--deep); line-height:1; margin-top:9.8pt }
+.cover h1 { font-size:27pt; line-height:1.08; font-weight:700; margin-top:9pt; max-width:430pt }
+.cover .sub { font-size:12pt; line-height:1.38; color:var(--muted); margin-top:8pt; max-width:470pt }
+.hero { margin-top:14pt; border-radius:6pt; overflow:hidden; position:relative; height:232pt }
+.hero img { width:100%; height:100%; object-fit:cover; object-position:50% 58% }
+.ribbon { display:grid; grid-template-columns:repeat(5, 1fr); background:var(--deep); border-radius:4.5pt; padding:8.5pt 2.75pt 9.5pt; margin-top:12pt; text-align:center }
+.ribbon b { display:block; font-size:10.6pt; color:var(--mint); line-height:1.35 }
+.ribbon span { display:block; font-size:7.8pt; color:var(--lilac); line-height:1.35; margin-top:1.4pt }
+.journey { display:grid; grid-template-columns:repeat(4, 1fr); gap:7pt; margin-top:7pt }
+.journey div { border:.75pt solid var(--line); border-top:2.25pt solid var(--purple); border-radius:4.5pt; padding:5.5pt 6.5pt 6.5pt; min-height:58pt }
+.journey b { font-size:9.6pt; display:block; line-height:1.25 }
+.journey b em { font-style:normal; font-size:13pt; color:var(--purple); margin-right:3pt }
+.journey p { font-size:7.9pt; line-height:1.33; color:var(--muted); margin-top:2pt }
+.rules { display:grid; grid-template-columns:repeat(4, 1fr); gap:7pt; margin-top:6pt }
+.rules div { display:flex; gap:6pt; align-items:center; background:var(--zebra); border-radius:4.5pt; padding:6pt 7pt; font-size:8.3pt; line-height:1.3; color:var(--muted) }
+.rules svg { flex:none; width:17pt; height:17pt }
+.rules b { color:var(--ink) }
+.journey small { display:block; font-size:7pt; color:var(--purple); font-weight:700; margin-top:2pt; letter-spacing:.03em }
+
+/* LISTA DO MATERIAL */
+.kit { list-style:none; display:grid; gap:4.5pt }
+.kit li { display:grid; grid-template-columns:20pt 1fr; column-gap:7pt; align-items:center; font-size:8.9pt; line-height:1.3 }
+.kit li svg { width:20pt; height:20pt }
+.kit li small { display:block; color:var(--muted); font-size:8pt }
+
+.photo { position:relative; border-radius:5pt; overflow:hidden; border:.75pt solid var(--line) }
+.photo img { display:block; width:100% }
+
+.cred { display:grid; grid-template-columns:auto 1fr; gap:3pt 10pt; align-items:center; background:var(--deep); color:#fff; border-radius:5pt; padding:8pt 11pt; margin:8pt 0 9pt }
+.cred span { font-size:7.5pt; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--lilac) }
+.cred code { font-size:11pt; color:var(--mint); font-weight:600 }
+.checklist { margin-top:13pt; border:.75pt solid var(--line); border-radius:5pt; padding:9pt 11pt 10pt; background:var(--zebra) }
+.checklist ul { list-style:none; display:grid; grid-template-columns:1fr 1fr; gap:5pt 18pt; margin-top:6pt }
+.checklist li { position:relative; padding-left:16pt; font-size:9pt; line-height:1.35 }
+.checklist li::before { content:''; position:absolute; left:0; top:1pt; width:9.5pt; height:9.5pt; border:1.2pt solid var(--purple); border-radius:2pt; background:#fff }
+.tree { font-family:'Source Code Pro', monospace; font-size:7.7pt; line-height:1.55; background:var(--zebra); border:.75pt solid var(--line); border-radius:4pt; padding:6pt 8pt; white-space:pre; color:#3b3547 }
+.tree b { color:var(--deep); font-weight:600 }
+.tree i { font-style:normal; color:#8a8398 }
+
+.brand { display:flex; gap:19.5pt; align-items:center; background:var(--zebra); border-radius:6pt; padding:13pt 17.25pt }
+.brand > img { width:84.75pt }
+.brand b { font-size:9.5pt }
+.brand p { font-size:7.6pt; color:var(--muted); line-height:1.48; margin-top:3.6pt }
+.brand .partners { display:flex; align-items:center; gap:20pt; margin-top:7pt }
+</style>
+</head>
+<body>
+
+<!-- 1. CAPA -->
+<section class="page cover">
+  <header class="top"><img src="assets/logo.png" alt="Measure Offshore"><span><b>Measure MRU</b>&nbsp;&nbsp;|&nbsp;&nbsp;Manual de Calibração Rev. 1.0</span></header>
+  <div class="eyebrow">MANUAL DE CALIBRAÇÃO · REV. 1.0 · MRU MONITOR v1.0.0 · FIRMWARE v1.0.9</div>
+  <h1>Calibração do Measure MRU na mesa de referência</h1>
+  <p class="sub">Passo a passo para o técnico de bancada: ligar o MRU ao computador, fixar na mesa, gravar o ensaio no MRU Monitor, calcular a calibração e gravar o resultado no equipamento.</p>
+  <div class="hero">
+    <img src="assets/bancada.jpg" alt="Bancada com fonte, computador e MRU">
+    <i class="pin" style="left:8.5%;top:42%">1</i>
+    <i class="pin" style="left:49%;top:24%">2</i>
+    <i class="pin" style="left:83%;top:46%">3</i>
+  </div>
+  <div class="ribbon">
+    <div><b>8 etapas</b><span>do cabo ao certificado</span></div>
+    <div><b>5 min 20 s</b><span>de ensaio gravado</span></div>
+    <div><b>RS-422 · USB</b><span>conversor no computador</span></div>
+    <div><b>±15° · 0,3 Hz</b><span>pitch e roll da mesa</span></div>
+    <div><b>PDF</b><span>certificado por unidade</span></div>
+  </div>
+  <div class="label" style="margin-top:13pt">Na foto: <span style="color:var(--purple)">1</span> fonte CC · <span style="color:var(--purple)">2</span> computador com o MRU Monitor · <span style="color:var(--purple)">3</span> MRU. O caminho completo, etapa por etapa:</div>
+  <div class="journey">
+    <div><b><em>1</em>Material</b><p>Confira o que precisa estar na bancada.</p><small>página 2</small></div>
+    <div><b><em>2</em>Ligar o cabo</b><p>Fonte e conversor USB nos fios certos.</p><small>página 3</small></div>
+    <div><b><em>3</em>Montar na mesa</b><p>MRU em pé, marca X para boreste.</p><small>página 4</small></div>
+    <div><b><em>4</em>Entrar no app</b><p>Login e conferência da conexão.</p><small>página 5</small></div>
+    <div><b><em>5</em>Conferir ao vivo</b><p>O MRU transmite e os valores fazem sentido.</p><small>página 6</small></div>
+    <div><b><em>6</em>Gravar o ensaio</b><p>Modo Calibração, mesa ligada, 5 min 20 s.</p><small>páginas 7 e 8</small></div>
+    <div><b><em>7</em>Salvar e calibrar</b><p>Sessão salva, calibração e certificado.</p><small>páginas 9 e 10</small></div>
+    <div><b><em>8</em>Gravar no MRU</b><p>Produção grava a calibração e confere.</p><small>página 11</small></div>
+  </div>
+  <div class="label" style="margin-top:14pt">Quatro regras que valem do começo ao fim</div>
+  <div class="rules">
+    <div><svg viewBox="0 0 24 24"><path d="M13 2 L5 14 H11 L10 22 L19 9 H13 Z" fill="#d68910"/></svg><span><b>Fonte desligada</b> para mexer em qualquer fio.</span></div>
+    <div><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#6b39bd" stroke-width="2"/><path d="M12 7 V12 L15.5 14" fill="none" stroke="#6b39bd" stroke-width="2" stroke-linecap="round"/></svg><span><b>3 minutos parado</b> depois de ligar o MRU.</span></div>
+    <div><svg viewBox="0 0 24 24"><path d="M5 19 L19 5" stroke="#c0392b" stroke-width="2.2"/><circle cx="12" cy="12" r="9" fill="none" stroke="#c0392b" stroke-width="2"/></svg><span><b>Ninguém encosta</b> na mesa durante o ensaio.</span></div>
+    <div><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="#1e8a4c" stroke-width="2"/><path d="M8 12.5 L11 15.5 L16.5 9" fill="none" stroke="#1e8a4c" stroke-width="2.2" stroke-linecap="round"/></svg><span><b>Só pare</b> quando o app disser que o ciclo terminou.</span></div>
+  </div>
+  <footer class="bottom"><span>Measure Offshore · measureoffshore.com</span><span>Dezembro de 2026</span><span>Manual de Calibração Measure MRU · Rev. 1.0</span></footer>
+</section>
+
+<!-- 2. MATERIAL -->
+<section class="page">
+  <header class="top"><img src="assets/logo.png" alt="Measure Offshore"><span><b>Measure MRU</b>&nbsp;&nbsp;|&nbsp;&nbsp;Manual de Calibração Rev. 1.0</span></header>
+  <h2><span>1</span>Material na bancada</h2>
+  <div class="cols wide-right" style="align-items:start">
+    <div>
+      <p class="lead">Separe tudo antes de começar. Nada aqui precisa de ferramenta especial além de uma chave para os parafusos M5.</p>
+      <ul class="kit gap">
+        <li><svg viewBox="0 0 24 24"><rect x="7" y="5" width="10" height="14" rx="2" fill="#8e2aa8"/><rect x="5" y="18" width="14" height="3" rx="1" fill="#6e1f8a"/><rect x="10.5" y="2" width="3" height="3.5" fill="#262330"/></svg><span><b>MRU com o cabo de 8 vias</b><small>pontas dos fios descascadas e identificadas por cor</small></span></li>
+        <li><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2" fill="#fff" stroke="#262330"/><text x="12" y="14.2" text-anchor="middle" font-size="6.5" font-weight="700" fill="#262330">24V</text></svg><span><b>Fonte de 16 a 24 V CC</b><small>o MRU consome cerca de 0,1 A</small></span></li>
+        <li><svg viewBox="0 0 24 24"><rect x="4" y="7" width="13" height="10" rx="1.5" fill="#f1ecf9" stroke="#6b39bd"/><rect x="17" y="10" width="4" height="4" fill="#6b39bd"/><g fill="#262330"><rect x="2" y="8.5" width="2" height="1.6"/><rect x="2" y="11.2" width="2" height="1.6"/><rect x="2" y="13.9" width="2" height="1.6"/></g></svg><span><b>Conversor USB-RS422</b><small>o FTDI do kit do Kernel-120. Um USB-RS232 também serve</small></span></li>
+        <li><svg viewBox="0 0 24 24"><path d="M3 18 L8 10 L13 18 M11 18 L16 10 L21 18" fill="none" stroke="#a3306a" stroke-width="1.6"/><rect x="5" y="8" width="14" height="2.4" fill="#a3306a"/><rect x="10" y="4" width="4" height="4" fill="#8e2aa8"/></svg><span><b>Mesa de referência</b><small>com a placa ESP32 (firmware Reference), os dois encoders, a fonte dela e o cabo USB</small></span></li>
+        <li><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="1.5" fill="#0f2a3a"/><rect x="6" y="7" width="12" height="7" fill="#5eead4" opacity=".7"/><path d="M2 18 H22 L20 20 H4 Z" fill="#262330"/></svg><span><b>Computador com o MRU Monitor</b><small>Windows 10/11 ou Linux, com duas portas USB livres</small></span></li>
+        <li><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="#fff" stroke="#262330" stroke-width="1.4"/><path d="M9 12 H15 M12 9 V15" stroke="#262330" stroke-width="1.4"/></svg><span><b>4 parafusos M5 e chave</b><small>para fixar a base do MRU na placa da mesa</small></span></li>
+        <li><svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="6" rx="3" fill="#e8f5f2" stroke="#2a9d8f"/><circle cx="12" cy="12" r="1.8" fill="#2a9d8f"/></svg><span><b>Fita isolante</b><small>para isolar os fios que não serão usados</small></span></li>
+      </ul>
+    </div>
+    <figure>
+      <div class="photo" style="width:255pt;margin-left:auto">
+        <img src="assets/kit.png" alt="MRU com cabo de 8 vias">
+        <i class="pin" style="left:42%;top:62%">1</i>
+        <i class="pin" style="left:36%;top:15%">2</i>
+        <i class="pin" style="left:79%;top:58%">3</i>
+        <i class="pin" style="left:57%;top:91%">4</i>
+      </div>
+      <figcaption style="text-align:right"><b>Figura 1.</b> 1 corpo do MRU · 2 conector circular · 3 cabo · 4 pontas dos 8 fios.</figcaption>
+    </figure>
+  </div>
+
+  <h3 style="margin-top:14pt">Como tudo se liga</h3>
+  <figure class="gap-s">
+    <svg viewBox="0 0 516 240" width="516pt" height="240pt">
+      <defs>
+        <linearGradient id="mruBody" x1="0" x2="1"><stop offset="0" stop-color="#b343cf"/><stop offset=".55" stop-color="#8e2aa8"/><stop offset="1" stop-color="#5e1a78"/></linearGradient>
+      </defs>
+      <!-- MESA COM O MRU -->
+      <rect x="14" y="208" width="160" height="6" rx="2" fill="#a3306a"/>
+      <path d="M28 208 L54 162 L80 208 M106 208 L132 162 L158 208" fill="none" stroke="#a3306a" stroke-width="4.5" stroke-linejoin="round"/>
+      <rect x="20" y="182" width="16" height="15" rx="1.5" fill="#2b2b2b"/>
+      <g transform="rotate(-6 93 162)">
+        <rect x="30" y="158" width="126" height="7" rx="1.5" fill="#a3306a"/>
+        <rect x="56" y="150" width="74" height="7" fill="#3a3340"/>
+        <rect x="66" y="144" width="54" height="7" fill="#c89b62"/>
+        <rect x="70" y="137" width="46" height="8" rx="1.2" fill="#7a2392"/>
+        <rect x="76" y="90" width="34" height="49" rx="3" fill="url(#mruBody)"/>
+        <text x="93" y="117" text-anchor="middle" font-size="9" font-weight="700" fill="#fff" opacity=".9">M</text>
+        <rect x="87" y="80" width="12" height="11" rx="1" fill="#262330"/>
+      </g>
+      <circle cx="54" cy="162" r="3.6" fill="#fff" stroke="#555" stroke-width="1"/>
+      <circle cx="132" cy="162" r="3.6" fill="#fff" stroke="#555" stroke-width="1"/>
+      <text x="93" y="228" text-anchor="middle" class="tb">MESA DE REFERÊNCIA</text>
+      <text x="93" y="236" text-anchor="middle" class="tm">MRU em pé, fixado no centro</text>
+      <!-- CABO DE 8 VIAS -->
+      <path d="M85 79 C 80 40 150 34 196 116" fill="none" stroke="#262330" stroke-width="4" stroke-linecap="round"/>
+      <text x="128" y="42" class="tm" text-anchor="middle">cabo de 8 vias</text>
+      <!-- FONTE -->
+      <rect x="214" y="6" width="104" height="48" rx="4" fill="#fff" stroke="#262330" stroke-width=".8"/>
+      <text x="266" y="23" text-anchor="middle" class="tb">FONTE CC</text>
+      <text x="266" y="34" text-anchor="middle" class="tm">16 a 24 V</text>
+      <circle cx="246" cy="54" r="3.4" fill="#d42a2a" stroke="#262330" stroke-width=".6"/>
+      <circle cx="286" cy="54" r="3.4" fill="#262330"/>
+      <text x="246" y="47" text-anchor="middle" class="tb">+</text>
+      <text x="286" y="47" text-anchor="middle" class="tb">−</text>
+      <!-- FIOS: CONTORNO ESCURO E A COR POR CIMA -->
+      <g fill="none" stroke-linejoin="round" stroke-linecap="round">
+        <g stroke="#262330" stroke-width="3">
+          <path d="M196 117 L214 96 L246 96 L246 58"/><path d="M196 117 L214 104 L286 104 L286 58"/>
+          <path d="M196 117 L214 114 L324 114"/><path d="M196 117 L214 124 L324 124"/>
+          <path d="M196 117 L214 134 L324 134"/><path d="M196 117 L214 144 L324 144"/>
+          <path d="M196 117 L204 158"/><path d="M196 117 L196 160"/>
+        </g>
+        <path d="M196 117 L214 96 L246 96 L246 58" stroke="#ffffff" stroke-width="1.8"/>
+        <path d="M196 117 L214 104 L286 104 L286 58" stroke="#d42a2a" stroke-width="1.8"/>
+        <path d="M196 117 L214 114 L324 114" stroke="#e5b81a" stroke-width="1.8"/>
+        <path d="M196 117 L214 124 L324 124" stroke="#2e9e3e" stroke-width="1.8"/>
+        <path d="M196 117 L214 134 L324 134" stroke="#1f5fbf" stroke-width="1.8"/>
+        <path d="M196 117 L214 144 L324 144" stroke="#1e1e1e" stroke-width="1.8"/>
+        <path d="M196 117 L204 158" stroke="#8e8e8e" stroke-width="1.8"/><path d="M196 117 L196 160" stroke="#7b4a26" stroke-width="1.8"/>
+        <path d="M286 58 L304 70 L304 154 L324 154" stroke="#262330" stroke-width="1" stroke-dasharray="3 2"/>
+      </g>
+      <rect x="191" y="158" width="18" height="6" rx="3" fill="#2a9d8f" opacity=".85"/>
+      <text x="200" y="173" text-anchor="middle" class="ts">cinza e marrom</text>
+      <text x="200" y="180" text-anchor="middle" class="ts">isolados</text>
+      <text x="230" y="111" class="ts">Y amarelo</text><text x="230" y="121" class="ts">Z verde</text><text x="230" y="131" class="ts">A azul</text><text x="230" y="141" class="ts">B preto</text>
+      <text x="249" y="80" class="ts">branco · VCC</text><text x="289" y="80" class="ts">vermelho · GND</text>
+      <text x="308" y="166" class="ts">GND comum</text>
+      <!-- CONVERSOR -->
+      <rect x="324" y="104" width="98" height="58" rx="4" fill="#f1ecf9" stroke="#6b39bd" stroke-width=".8"/>
+      <g class="ts" font-weight="700"><text x="330" y="116">RX+</text><text x="330" y="126">RX−</text><text x="330" y="136">TX+</text><text x="330" y="146">TX−</text><text x="330" y="156">GND</text></g>
+      <text x="384" y="126" text-anchor="middle" class="tp">USB-RS422</text>
+      <text x="384" y="136" text-anchor="middle" class="tm">conversor</text>
+      <rect x="422" y="128" width="8" height="8" fill="#6b39bd"/>
+      <!-- COMPUTADOR -->
+      <rect x="440" y="38" width="70" height="46" rx="3" fill="#0f2a3a"/>
+      <rect x="445" y="43" width="60" height="36" fill="#f5f6f8"/>
+      <rect x="445" y="43" width="13" height="36" fill="#e9edf2"/>
+      <path d="M462 66 C 470 52 476 74 484 60 S 496 56 502 62" fill="none" stroke="#2a78d6" stroke-width="1.4"/>
+      <rect x="462" y="70" width="40" height="7" rx="1" fill="#0f1e2e"/>
+      <path d="M432 84 H518 L512 91 H438 Z" fill="#262330"/>
+      <text x="475" y="22" text-anchor="middle" class="tb">COMPUTADOR</text>
+      <text x="475" y="31" text-anchor="middle" class="tm">com o MRU Monitor</text>
+      <path d="M430 132 C 446 132 444 96 452 91" fill="none" stroke="#3b3547" stroke-width="2.4" stroke-linecap="round"/>
+      <text x="438" y="150" class="ts">USB · COM do MRU</text>
+      <!-- PLACA DA MESA -->
+      <rect x="324" y="184" width="98" height="40" rx="4" fill="#fff" stroke="#262330" stroke-width=".8"/>
+      <text x="373" y="200" text-anchor="middle" class="tb">PLACA DA MESA</text>
+      <text x="373" y="211" text-anchor="middle" class="tm">ESP32 · Reference</text>
+      <path d="M36 190 C 120 230 250 230 324 206" fill="none" stroke="#6b6476" stroke-width="1.6"/>
+      <text x="244" y="232" text-anchor="middle" class="ts">motores, encoders e fins de curso</text>
+      <path d="M422 204 C 486 204 492 150 492 92" fill="none" stroke="#3b3547" stroke-width="2.4" stroke-linecap="round"/>
+      <text x="438" y="218" class="ts">USB · COM da mesa</text>
+    </svg>
+    <figcaption><b>Figura 2.</b> Ligações da bancada. O MRU fala com o computador pelo conversor USB-RS422, e a mesa, pela placa dela. Os dois aparecem no app como portas COM separadas.</figcaption>
+  </figure>
+  <table class="data" style="margin-top:12pt">
+    <tr><th>Ligação</th><th>Para quê</th><th>Velocidade</th><th>Onde aparece no app</th></tr>
+    <tr><td><b>Fonte → MRU</b></td><td>alimenta o MRU pelos fios branco (+) e vermelho (−)</td><td>16 a 24 V CC</td><td>não aparece</td></tr>
+    <tr><td><b>MRU → conversor → PC</b></td><td>leva as medições do MRU e os comandos do app</td><td>460800 bps no ensaio</td><td>barra do alto de cada tela, <i>MRU</i></td></tr>
+    <tr><td><b>Mesa → placa → PC</b></td><td>leva os ângulos reais da mesa, a referência</td><td>460800 bps</td><td>quadro <i>Referência</i> da Aquisição</td></tr>
+  </table>
+  <footer class="bottom"><span>Measure Offshore · measureoffshore.com</span><span>Dezembro de 2026</span><span>Manual de Calibração Measure MRU · Rev. 1.0</span></footer>
+</section>
+
+<!-- 3. CABO -->
+<section class="page">
+  <header class="top"><img src="assets/logo.png" alt="Measure Offshore"><span><b>Measure MRU</b>&nbsp;&nbsp;|&nbsp;&nbsp;Manual de Calibração Rev. 1.0</span></header>
+  <h2><span>2</span>Ligar o cabo do MRU<small>fonte desligada</small></h2>
+  <p class="lead">Use a <b>RS-422</b>: é a ligação do ensaio, aguenta cabo longo e os 460800 bps do modo de calibração. Os fios saem do cabo do MRU e vão aos bornes da fonte e do conversor como na figura.</p>
+  <figure style="margin-top:8pt">
+    <svg viewBox="0 0 516 200" width="516pt" height="200pt">
+      <text x="14" y="10" class="tp">PONTAS DO CABO DO MRU</text>
+      <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <g stroke="#262330" stroke-width="5">
+          <path d="M40 26 H300 L322 30 H338"/><path d="M40 48 H300 L322 46 H338"/>
+          <path d="M40 74 H290 L312 98 H338"/><path d="M40 96 H290 L312 116 H338"/>
+          <path d="M40 118 H290 L312 134 H338"/><path d="M40 140 H290 L312 152 H338"/>
+          <path d="M40 162 H176"/><path d="M40 184 H176"/>
+        </g>
+        <path d="M40 26 H300 L322 30 H338" stroke="#ffffff" stroke-width="3.2"/>
+        <path d="M40 48 H300 L322 46 H338" stroke="#d42a2a" stroke-width="3.2"/>
+        <path d="M40 74 H290 L312 98 H338" stroke="#e5b81a" stroke-width="3.2"/>
+        <path d="M40 96 H290 L312 116 H338" stroke="#2e9e3e" stroke-width="3.2"/>
+        <path d="M40 118 H290 L312 134 H338" stroke="#1f5fbf" stroke-width="3.2"/>
+        <path d="M40 140 H290 L312 152 H338" stroke="#1e1e1e" stroke-width="3.2"/>
+        <path d="M40 162 H176" stroke="#8e8e8e" stroke-width="3.2"/>
+        <path d="M40 184 H176" stroke="#7b4a26" stroke-width="3.2"/>
+        <path d="M338 46 H326 V170 H338" stroke="#262330" stroke-width="1.1" stroke-dasharray="3 2"/>
+      </g>
+      <rect x="174" y="158" width="20" height="8" rx="4" fill="#2a9d8f"/><rect x="174" y="180" width="20" height="8" rx="4" fill="#2a9d8f"/>
+      <text x="200" y="165" class="tm">isolar com fita: não usado na RS-422</text>
+      <text x="200" y="187" class="tm">isolar com fita: não usado na RS-422</text>
+      <g class="t">
+        <g font-weight="700"><text x="14" y="29">1</text><text x="14" y="51">2</text><text x="14" y="77">3</text><text x="14" y="99">4</text><text x="14" y="121">6</text><text x="14" y="143">5</text><text x="14" y="165">7</text><text x="14" y="187">8</text></g>
+      </g>
+      <g class="tb"><text x="56" y="22">Branco · VCC</text><text x="56" y="44">Vermelho · GND</text><text x="56" y="70">Amarelo · RS-422 Y</text><text x="56" y="92">Verde · RS-422 Z</text><text x="56" y="114">Azul · RS-422 A</text><text x="56" y="136">Preto · RS-422 B</text><text x="56" y="158">Cinza · RS-232 RX</text><text x="56" y="180">Marrom · RS-232 TX</text></g>
+      <g class="tm"><text x="150" y="22">+16 a 24 V</text><text x="150" y="44">0 V</text><text x="150" y="70">saída + do MRU (TX+)</text><text x="150" y="92">saída − do MRU (TX−)</text><text x="150" y="114">entrada + do MRU (RX+)</text><text x="150" y="136">entrada − do MRU (RX−)</text></g>
+      <!-- FONTE -->
+      <rect x="338" y="14" width="160" height="42" rx="4" fill="#fff" stroke="#262330" stroke-width=".8"/>
+      <circle cx="344" cy="30" r="3.3" fill="#d42a2a" stroke="#262330" stroke-width=".6"/><circle cx="344" cy="46" r="3.3" fill="#262330"/>
+      <text x="352" y="32.5" class="tb">+</text><text x="352" y="48.5" class="tb">−</text>
+      <text x="440" y="32" text-anchor="middle" class="tb">FONTE CC</text>
+      <text x="440" y="43" text-anchor="middle" class="tm">16 a 24 V, ainda desligada</text>
+      <!-- CONVERSOR -->
+      <rect x="338" y="84" width="160" height="96" rx="4" fill="#f1ecf9" stroke="#6b39bd" stroke-width=".8"/>
+      <g fill="#fff" stroke="#6b39bd" stroke-width=".7"><rect x="334" y="94" width="8" height="8"/><rect x="334" y="112" width="8" height="8"/><rect x="334" y="130" width="8" height="8"/><rect x="334" y="148" width="8" height="8"/><rect x="334" y="166" width="8" height="8"/></g>
+      <g class="tb"><text x="348" y="101">RX+</text><text x="348" y="119">RX−</text><text x="348" y="137">TX+</text><text x="348" y="155">TX−</text><text x="348" y="173">GND</text></g>
+      <g class="ts"><text x="372" y="101">recebe a saída + do MRU</text><text x="372" y="119">recebe a saída − do MRU</text><text x="372" y="137">manda comandos ao MRU</text><text x="372" y="155">manda comandos ao MRU</text><text x="372" y="173">ligado ao − da fonte</text></g>
+      <text x="418" y="78" text-anchor="middle" class="tp">CONVERSOR USB-RS422</text>
+      <rect x="498" y="126" width="12" height="12" fill="#6b39bd"/><text x="490" y="122" text-anchor="end" class="ts">USB ao PC</text>
+    </svg>
+    <figcaption><b>Figura 3.</b> Ligação RS-422. O número de cada fio é o do cabo do MRU. Nos conversores os bornes podem vir como T+/T−/R+/R− ou TXD+/TXD−/RXD+/RXD−: o sentido é o mesmo.</figcaption>
+  </figure>
+
+  <div class="cols" style="margin-top:12pt;align-items:start">
+    <div>
+      <h3>Na ordem</h3>
+      <ol class="do">
+        <li><b>Fonte desligada.</b> Ligue branco no + e vermelho no − da fonte.</li>
+        <li>Ligue amarelo, verde, azul e preto nos bornes do conversor como na figura. Faça o jumper do − da fonte ao GND do conversor.</li>
+        <li>Isole com fita as pontas cinza e marrom.</li>
+        <li>Ajuste a fonte entre <b>16 e 24 V</b> e só então ligue. O consumo fica perto de 0,1 A.</li>
+        <li>Ligue o USB do conversor no computador. No Windows, o driver do conversor está na tela <b>Aplicativos</b> do MRU Monitor.</li>
+      </ol>
+    </div>
+    <div>
+      <div class="note bad"><b>Atenção à polaridade.</b> No cabo do MRU o <b>branco é VCC</b> e o <b>vermelho é GND</b>, ao contrário do costume. Inverter pode queimar o equipamento.</div>
+      <h3 style="margin-top:9pt">Sem conversor RS-422</h3>
+      <p style="font-size:8.9pt;margin-top:2pt">Um conversor <b>USB-RS232</b> também grava o ensaio, desde que aceite 460800 bps (os FTDI aceitam). No conector DB9 dele:</p>
+      <table class="data" style="margin-top:4pt">
+        <tr><th>Fio do MRU</th><th>Pino do DB9</th></tr>
+        <tr><td><span class="wire" style="background:#7b4a26"></span>8 marrom · TX</td><td>2 · RXD</td></tr>
+        <tr><td><span class="wire" style="background:#8e8e8e"></span>7 cinza · RX</td><td>3 · TXD</td></tr>
+        <tr><td><span class="wire" style="background:#d42a2a"></span>2 vermelho · GND</td><td>5 · GND, junto com o − da fonte</td></tr>
+      </table>
+    </div>
+  </div>
+  <h3 style="margin-top:13pt">Conferir que o computador viu o conversor</h3>
+  <div class="cols wide-right" style="margin-top:4pt;align-items:center">
+    <figure>
+      <svg viewBox="0 0 230 128" width="230pt" height="128pt">
+        <rect x="1" y="1" width="228" height="126" rx="5" fill="#fff" stroke="#c9c3d4"/>
+        <path d="M1 6 A5 5 0 0 1 6 1 H224 A5 5 0 0 1 229 6 V17 H1 Z" fill="#f0eef4"/>
+        <text x="9" y="12" class="t" font-weight="600">Gerenciador de Dispositivos</text>
+        <g fill="#c9c3d4"><circle cx="204" cy="9" r="2.5"/><circle cx="212" cy="9" r="2.5"/><circle cx="220" cy="9" r="2.5"/></g>
+        <g class="t">
+          <text x="12" y="32">›  Monitores</text>
+          <text x="12" y="45">›  Mouse e outros dispositivos apontadores</text>
+          <text x="12" y="58">⌄  Portas (COM e LPT)</text>
+        </g>
+        <rect x="22" y="63" width="200" height="14" rx="2" fill="#f1ecf9" stroke="#6b39bd" stroke-width=".8"/>
+        <rect x="27" y="66" width="9" height="8" rx="1.5" fill="#6b39bd"/>
+        <text x="40" y="73" class="t"><tspan font-weight="700">USB Serial Port (COM4)</tspan>  · conversor do MRU</text>
+        <rect x="27" y="82" width="9" height="8" rx="1.5" fill="#8e8798"/>
+        <text x="40" y="89" class="t">Silicon Labs CP210x (COM5)  · placa da mesa</text>
+        <g class="t"><text x="12" y="105">›  Processadores</text><text x="12" y="118">›  Teclados</text></g>
+      </svg>
+      <figcaption style="margin-top:3pt"><b>Figura 4.</b> As duas portas no Windows. Os números mudam de um computador para outro.</figcaption>
+    </figure>
+    <ul class="bullets" style="font-size:8.9pt">
+      <li>O MRU Monitor acha as portas e o baud <b>sozinho</b>: não é preciso anotar o número da COM.</li>
+      <li>Para conferir, clique com o botão direito no menu Iniciar → <b>Gerenciador de Dispositivos</b> → <b>Portas (COM e LPT)</b>. Tirar e pôr o USB faz a linha sumir e voltar.</li>
+      <li>Se aparecer um ponto de exclamação amarelo, falta o driver: instale pela tela <b>Aplicativos</b> do app (FTDI para o conversor do kit).</li>
+      <li>No Linux as portas são <code>/dev/ttyUSB0</code> e <code>/dev/ttyUSB1</code>, e o usuário precisa estar no grupo <code>dialout</code>.</li>
+    </ul>
+  </div>
+  <footer class="bottom"><span>Measure Offshore · measureoffshore.com</span><span>Dezembro de 2026</span><span>Manual de Calibração Measure MRU · Rev. 1.0</span></footer>
+</section>
+
+<!-- 4. MESA -->
+<section class="page">
+  <header class="top"><img src="assets/logo.png" alt="Measure Offshore"><span><b>Measure MRU</b>&nbsp;&nbsp;|&nbsp;&nbsp;Manual de Calibração Rev. 1.0</span></header>
+  <h2><span>3</span>Montar o MRU na mesa<small>mesa desligada</small></h2>
+  <div class="cols" style="grid-template-columns:262pt 1fr;align-items:start">
+    <figure>
+      <div class="photo">
+        <img src="assets/mesa.jpg" alt="Mesa de referência com o MRU fixado">
+        <i class="pin" style="left:57%;top:20%">1</i>
+        <i class="pin" style="left:57%;top:35%">2</i>
+        <i class="pin" style="left:30%;top:57%">3</i>
+        <i class="pin" style="left:30%;top:16%">4</i>
+        <i class="pin" style="left:49%;top:69%">5</i>
+        <i class="pin" style="left:82%;top:45%">6</i>
+      </div>
+      <figcaption style="text-align:left"><b>Figura 5.</b> 1 MRU em pé · 2 placa de fixação · 3 motor e polia do quadro externo · 4 eixo do quadro interno · 5 fim de curso · 6 cabo do MRU com folga.</figcaption>
+    </figure>
+    <div>
+      <ol class="do" style="margin-top:-3pt">
+        <li><b>Mesa desligada</b>, sobre piso firme e nivelado, com espaço livre em volta.</li>
+        <li>Ponha o MRU <b>em pé</b> no centro da placa, com o <b>cabo para cima</b>.</li>
+        <li>Gire o MRU até a <b>marca X</b> do tampo apontar para o <b>boreste</b> da mesa (figura 6).</li>
+        <li>Aperte os <b>4 parafusos M5</b> em cruz, até o MRU não ter folga nenhuma.</li>
+        <li>Prenda o cabo na estrutura com <b>folga</b>: a mesa inclina 15° para cada lado e o cabo não pode esticar nem enroscar.</li>
+        <li>Ligue a fonte da mesa e o USB da placa no computador. A mesa faz o <b>homing</b> sozinha: procura os fins de curso, volta ao zero e fica parada esperando o app.<small>Não toque na mesa durante o homing.</small></li>
+      </ol>
+    </div>
+  </div>
+  <figure style="margin-top:12pt">
+    <svg viewBox="0 0 516 206" width="516pt" height="206pt">
+      <defs>
+        <radialGradient id="mruTop" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#c25be0"/><stop offset="1" stop-color="#7a2392"/></radialGradient>
+        <linearGradient id="mruSide" x1="0" x2="1"><stop offset="0" stop-color="#b343cf"/><stop offset=".55" stop-color="#8e2aa8"/><stop offset="1" stop-color="#5e1a78"/></linearGradient>
+        <marker id="arrP" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#6b39bd"/></marker>
+        <marker id="arrG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#615b70"/></marker>
+      </defs>
+      <text x="10" y="10" class="tp">VISTA DE CIMA</text>
+      <text x="126" y="24" text-anchor="middle" class="tb">PROA · frente da mesa</text>
+      <text x="126" y="203" text-anchor="middle" class="tm">popa</text>
+      <text x="22" y="110" text-anchor="middle" class="tm" transform="rotate(-90 22 110)">bombordo</text>
+      <text x="236" y="110" text-anchor="middle" class="tb" transform="rotate(90 236 110)">BORESTE</text>
+      <rect x="44" y="30" width="164" height="160" rx="2" fill="none" stroke="#a3306a" stroke-width="6"/>
+      <rect x="70" y="56" width="112" height="108" rx="2" fill="none" stroke="#a3306a" stroke-width="5"/>
+      <rect x="82" y="68" width="88" height="84" fill="#3a3340"/>
+      <rect x="92" y="77" width="68" height="66" fill="#c89b62"/>
+      <rect x="98" y="82" width="56" height="56" rx="4" fill="#7a2392"/>
+      <g fill="#c89b62"><circle cx="104" cy="88" r="2.6"/><circle cx="148" cy="88" r="2.6"/><circle cx="104" cy="132" r="2.6"/><circle cx="148" cy="132" r="2.6"/></g>
+      <circle cx="126" cy="110" r="23" fill="url(#mruTop)"/>
+      <circle cx="126" cy="110" r="7" fill="#262330"/>
+      <path d="M30 110 H222" stroke="#8a8398" stroke-width=".8" stroke-dasharray="3 2.5"/>
+      <path d="M126 28 V192" stroke="#8a8398" stroke-width=".8" stroke-dasharray="3 2.5"/>
+      <path d="M134 110 H212" stroke="#6b39bd" stroke-width="2.4" marker-end="url(#arrP)"/>
+      <text x="141" y="105" class="tp" font-size="9">X</text>
+      <path d="M126 102 V44" stroke="#615b70" stroke-width="1.4" marker-end="url(#arrG)"/>
+      <text x="130" y="52" class="tm">Y</text>
+      <text x="175" y="125" class="ts" fill="#3c0f78">marca X</text>
+
+      <text x="282" y="10" class="tp">VISTA DE LADO</text>
+      <rect x="292" y="176" width="190" height="8" fill="#3a3340"/>
+      <rect x="330" y="168" width="104" height="8" fill="#c89b62"/>
+      <rect x="490" y="40" width="8" height="150" fill="#a3306a"/>
+      <rect x="340" y="160" width="84" height="9" rx="1.5" fill="#7a2392"/>
+      <rect x="352" y="98" width="60" height="63" rx="4" fill="url(#mruSide)"/>
+      <rect x="374" y="84" width="16" height="15" rx="1.5" fill="#262330"/>
+      <path d="M382 84 C 382 40 432 20 456 46 C 474 66 470 96 490 100" fill="none" stroke="#262330" stroke-width="3.6" stroke-linecap="round"/>
+      <rect x="485" y="94" width="18" height="10" rx="3" fill="none" stroke="#2a9d8f" stroke-width="1.6"/>
+      <text x="482" y="116" class="ts" text-anchor="end">abraçadeira</text>
+      <text x="436" y="30" class="ts">folga no cabo</text>
+      <path d="M318 154 V104" stroke="#6b39bd" stroke-width="2" marker-end="url(#arrP)"/>
+      <text x="324" y="112" class="tp">Z</text><text x="324" y="121" class="ts">para cima</text>
+      <path d="M348 186 L346 170 M416 186 L418 170" stroke="#262330" stroke-width="1"/>
+      <text x="382" y="198" text-anchor="middle" class="ts">4 parafusos M5 na base</text>
+      <text x="398" y="78" class="ts">cabo para cima</text>
+    </svg>
+    <figcaption><b>Figura 6.</b> Posição do MRU na mesa. A marca X do tampo aponta para o boreste e o cabo sai por cima. A tracejada horizontal é o eixo do pitch, a vertical é o do roll. No app essa montagem se chama <i>Em pé · cabo para cima (preset 1)</i>.</figcaption>
+  </figure>
+  <h3 style="margin-top:12pt">A marca X decide o que o MRU entende por pitch e roll</h3>
+  <figure style="margin-top:5pt">
+    <svg viewBox="0 0 516 86" width="516pt" height="86pt">
+      <defs><marker id="arrP2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#6b39bd"/></marker></defs>
+      <g>
+        <rect x="0.5" y=".5" width="121" height="84" rx="5" fill="#fff" stroke="#1e8a4c" stroke-width="1.2"/>
+        <rect x="12" y="16" width="44" height="44" rx="2" fill="none" stroke="#a3306a" stroke-width="2.4"/>
+        <text x="34" y="11" text-anchor="middle" class="ts">proa</text>
+        <circle cx="34" cy="38" r="12" fill="#8e2aa8"/><circle cx="34" cy="38" r="3.5" fill="#262330"/>
+        <g transform="rotate(0 34 38)"><path d="M38 38 H52" stroke="#6b39bd" stroke-width="2" marker-end="url(#arrP2)"/></g>
+        <circle cx="110" cy="16" r="7" fill="#1e8a4c"/><path d="M106 16 L109 19 L113 12.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
+        <text x="62" y="32" class="tb">X para</text><text x="62" y="41" class="tb">boreste</text>
+        <text x="10" y="73" class="ts">Certo: pitch e roll do MRU</text><text x="10" y="80" class="ts">iguais aos da mesa.</text>
+      </g><g>
+        <rect x="131.5" y=".5" width="121" height="84" rx="5" fill="#fff" stroke="#ddd6ea" stroke-width="0.8"/>
+        <rect x="143" y="16" width="44" height="44" rx="2" fill="none" stroke="#a3306a" stroke-width="2.4"/>
+        <text x="165" y="11" text-anchor="middle" class="ts">proa</text>
+        <circle cx="165" cy="38" r="12" fill="#8e2aa8"/><circle cx="165" cy="38" r="3.5" fill="#262330"/>
+        <g transform="rotate(-90 165 38)"><path d="M169 38 H183" stroke="#6b39bd" stroke-width="2" marker-end="url(#arrP2)"/></g>
+        <circle cx="241" cy="16" r="7" fill="#d9342b"/><path d="M238 13 L244 19 M244 13 L238 19" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
+        <text x="193" y="32" class="tb">X para</text><text x="193" y="41" class="tb">a proa</text>
+        <text x="141" y="73" class="ts">Errado: pitch e roll</text><text x="141" y="80" class="ts">trocam de lugar.</text>
+      </g><g>
+        <rect x="262.5" y=".5" width="121" height="84" rx="5" fill="#fff" stroke="#ddd6ea" stroke-width="0.8"/>
+        <rect x="274" y="16" width="44" height="44" rx="2" fill="none" stroke="#a3306a" stroke-width="2.4"/>
+        <text x="296" y="11" text-anchor="middle" class="ts">proa</text>
+        <circle cx="296" cy="38" r="12" fill="#8e2aa8"/><circle cx="296" cy="38" r="3.5" fill="#262330"/>
+        <g transform="rotate(180 296 38)"><path d="M300 38 H314" stroke="#6b39bd" stroke-width="2" marker-end="url(#arrP2)"/></g>
+        <circle cx="372" cy="16" r="7" fill="#d9342b"/><path d="M369 13 L375 19 M375 13 L369 19" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
+        <text x="324" y="32" class="tb">X para</text><text x="324" y="41" class="tb">bombordo</text>
+        <text x="272" y="73" class="ts">Errado: pitch e roll</text><text x="272" y="80" class="ts">trocam de sinal.</text>
+      </g><g>
+        <rect x="393.5" y=".5" width="121" height="84" rx="5" fill="#fff" stroke="#ddd6ea" stroke-width="0.8"/>
+        <rect x="405" y="16" width="44" height="44" rx="2" fill="none" stroke="#a3306a" stroke-width="2.4"/>
+        <text x="427" y="11" text-anchor="middle" class="ts">proa</text>
+        <circle cx="427" cy="38" r="12" fill="#8e2aa8"/><circle cx="427" cy="38" r="3.5" fill="#262330"/>
+        <g transform="rotate(90 427 38)"><path d="M431 38 H445" stroke="#6b39bd" stroke-width="2" marker-end="url(#arrP2)"/></g>
+        <circle cx="503" cy="16" r="7" fill="#d9342b"/><path d="M500 13 L506 19 M506 13 L500 19" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
+        <text x="455" y="32" class="tb">X para</text><text x="455" y="41" class="tb">a popa</text>
+        <text x="403" y="73" class="ts">Errado: trocam de lugar</text><text x="403" y="80" class="ts">e um deles de sinal.</text>
+      </g>
+    </svg>
+  </figure>
+  <div class="note warn" style="margin-top:10pt"><b>Onde é o boreste da mesa?</b> A frente (proa) é o lado que sobe quando a mesa faz pitch positivo, e o boreste fica à direita de quem olha para a frente. Na dúvida, monte assim e confira nos primeiros minutos do ensaio (página 8): se as linhas do MRU não acompanharem as da mesa, a marca X está no lado errado.</div>
+  <footer class="bottom"><span>Measure Offshore · measureoffshore.com</span><span>Dezembro de 2026</span><span>Manual de Calibração Measure MRU · Rev. 1.0</span></footer>
+</section>
+
+<!-- PAGINAS DAS TELAS -->
+<section class="page">
+  <header class="top"><img src="assets/logo.png" alt="Measure Offshore"><span><b>Measure MRU</b>&nbsp;&nbsp;|&nbsp;&nbsp;Manual de Calibração Rev. 1.0</span></header>
+  <h2><span>4</span>Entrar no MRU Monitor<small>login</small></h2>
+
+  <div class="cols" style="grid-template-columns:262pt 1fr;align-items:start">
+    <div class="shot" style="width:262pt"><img src="assets/screens/login.png" alt=""><b class="box " style="left:21.91%;top:36.36%;width:55.96%;height:9.66%"></b><b class="box " style="left:21.91%;top:53.41%;width:55.96%;height:9.66%"></b><b class="box " style="left:21.91%;top:67.61%;width:55.96%;height:9.66%"></b><i class="pin" style="left:19.15%;top:41.19%">1</i><i class="pin" style="left:19.15%;top:58.24%">2</i><i class="pin" style="left:81.70%;top:58.24%">3</i><i class="pin" style="left:19.15%;top:72.44%">4</i></div>
+    <div>
+      <p style="font-size:9.4pt">Abra o <b>MRU Monitor</b> pelo ícone da área de trabalho. A primeira tela pede o acesso do polo.</p>
+      <div class="cred"><span>E-mail</span><code>acesso@polo.picg.com</code><span>Senha</span><code>embrapiiff</code></div>
+      <ol class="legend"><li><i>1</i><span>Digite o e-mail.</span></li><li><i>2</i><span>Digite a senha.</span></li><li><i>3</i><span>O olho mostra o que foi digitado.</span></li><li><i>4</i><span><b>Entrar</b>. Com erro aparece <i>E-mail ou senha incorretos</i>.<small>O acesso vale até fechar o app.</small></span></li></ol>
+    </div>
+  </div>
+  <h3 style="margin-top:13pt">A tela Início</h3>
+  <p style="font-size:9.2pt;margin:1pt 0 5pt">O app procura o MRU sozinho em todas as portas, a cada 3 segundos. Não é preciso escolher porta nem clicar em Conectar.</p>
+  <div class="shot" style="width:100%"><img src="assets/screens/inicio.png" alt=""><b class="box " style="left:0.70%;top:9.87%;width:11.48%;height:17.69%"></b><b class="box " style="left:27.81%;top:11.79%;width:36.56%;height:2.56%"></b><b class="box " style="left:27.81%;top:15.13%;width:32.34%;height:5.38%"></b><b class="box " style="left:0.70%;top:84.36%;width:11.48%;height:7.95%"></b><b class="box " style="left:14.30%;top:31.92%;width:84.38%;height:16.92%"></b><b class="box " style="left:66.56%;top:7.31%;width:32.03%;height:23.21%"></b><i class="pin" style="left:12.50%;top:10.26%">1</i><i class="pin" style="left:27.34%;top:13.08%">2</i><i class="pin" style="left:27.34%;top:18.21%">3</i><i class="pin" style="left:12.50%;top:84.87%">4</i><i class="pin" style="left:14.53%;top:32.05%">5</i><i class="pin" style="left:66.80%;top:7.69%">6</i></div>
+  <div class="gap"><ol class="legend two"><li><i>1</i><span><b>Fluxo</b>: Monitor, Aquisição, Calibração e Produção, na ordem do trabalho.</span></li><li><i>2</i><span><b>MRU sincronizado</b> em verde, com a porta e o modo do stream.</span></li><li><i>3</i><span>Pitch, roll, heave e yaw ao vivo, com o horizonte ao lado.</span></li><li><i>4</i><span>MRU e Plataforma: o estado das duas ligações, em todas as telas.</span></li><li><i>5</i><span>Os três passos, com o último resultado de cada um.</span></li><li><i>6</i><span><b>Ambiente</b>: o Python do pipeline precisa aparecer <i>completo</i>.</span></li></ol></div>
+  <div class="note ok" style="margin-top:9pt"><b>Pode seguir quando</b> o MRU aparece <b>sincronizado</b> em verde. Se ficar em <i>aguardando</i>, o MRU não respondeu: confira a fonte, o cabo e o USB do conversor (página 3).</div>
+  <footer class="bottom"><span>Measure Offshore · measureoffshore.com</span><span>Dezembro de 2026</span><span>Manual de Calibração Measure MRU · Rev. 1.0</span></footer>
+</section>
+
+<section class="page">
+  <header class="top"><img src="assets/logo.png" alt="Measure Offshore"><span><b>Measure MRU</b>&nbsp;&nbsp;|&nbsp;&nbsp;Manual de Calibração Rev. 1.0</span></header>
+  <h2><span>5</span>Conferir o MRU ao vivo<small>antes de gravar</small></h2>
+
+  <p class="lead">Clique em <b>Monitor</b> na barra lateral. Em poucos segundos dá para ver se o MRU está bem.</p>
+  <div class="gap-s"><div class="shot" style="width:100%"><img src="assets/screens/monitor.png" alt=""><b class="box " style="left:67.19%;top:2.56%;width:25.78%;height:2.56%"></b><b class="box " style="left:14.30%;top:7.31%;width:64.45%;height:52.05%"></b><b class="box " style="left:79.61%;top:7.31%;width:18.98%;height:35.38%"></b><b class="box " style="left:79.61%;top:44.23%;width:18.98%;height:16.41%"></b><b class="box " style="left:14.30%;top:60.90%;width:64.45%;height:36.79%"></b><i class="pin" style="left:66.56%;top:3.85%">1</i><i class="pin" style="left:14.84%;top:17.95%">2</i><i class="pin" style="left:80.00%;top:7.95%">3</i><i class="pin" style="left:80.00%;top:44.87%">4</i><i class="pin" style="left:14.84%;top:61.54%">5</i></div></div>
+  <div class="gap"><ol class="legend two"><li><i>1</i><span><b>sincronizado</b>, a porta e o baud em que o app achou o MRU.</span></li><li><i>2</i><span>Gráfico ao vivo: as linhas andam junto com o MRU.</span></li><li><i>3</i><span>Leituras e a faixa dos últimos 30 s.</span></li><li><i>4</i><span><b>Stream</b>: taxa perto da configurada, <b>perdidos</b> e <b>ruins</b> em zero.</span></li><li><i>5</i><span>Terminal: cada linha que chega do MRU. Rolando, o MRU está transmitindo.</span></li></ol></div>
+  <h3 style="margin-top:11pt">A montagem gravada no MRU</h3>
+  <p style="font-size:9.2pt;margin:1pt 0 5pt">Em <b>Dispositivo</b>, confira se o MRU sabe que está em pé. Só é preciso mexer se o valor for outro.</p>
+  <div class="shot" style="width:100%"><img src="assets/screens/dispositivo.png" alt=""><b class="box " style="left:1.83%;top:84.75%;width:24.54%;height:7.63%"></b><b class="box " style="left:45.88%;top:8.47%;width:10.26%;height:8.47%"></b><b class="box " style="left:29.76%;top:27.54%;width:60.53%;height:11.86%"></b><b class="box " style="left:91.03%;top:27.54%;width:7.23%;height:11.86%"></b><i class="pin" style="left:1.28%;top:88.56%">1</i><i class="pin" style="left:45.42%;top:12.71%">2</i><i class="pin" style="left:29.30%;top:33.47%">3</i><i class="pin" style="left:99.08%;top:33.47%">4</i></div>
+  <div class="gap"><ol class="legend two"><li><i>1</i><span><b>Align do Kernel</b> tem que mostrar <b>0 · −90 · 0</b>. Se mostrar, pule para a próxima página.</span></li><li><i>2</i><span>Se não mostrar, abra a aba <b>Montagem do Kernel</b>.</span></li><li><i>3</i><span>Escolha <b>Em pé · cabo para cima (preset 1)</b>.</span></li><li><i>4</i><span>Clique em <b>Gravar</b>.</span></li></ol></div>
+  <div class="note warn" style="margin-top:8pt"><b>Depois de gravar a montagem</b>, desligue e ligue a fonte do MRU: só reiniciar pelo app não basta. Com o MRU ligado, deixe-o <b>3 minutos parado</b> antes de gravar o ensaio.</div>
+  <footer class="bottom"><span>Measure Offshore · measureoffshore.com</span><span>Dezembro de 2026</span><span>Manual de Calibração Measure MRU · Rev. 1.0</span></footer>
+</section>
+
+<section class="page">
+  <header class="top"><img src="assets/logo.png" alt="Measure Offshore"><span><b>Measure MRU</b>&nbsp;&nbsp;|&nbsp;&nbsp;Manual de Calibração Rev. 1.0</span></header>
+  <h2><span>6</span>Gravar o ensaio<small>preparar</small></h2>
+
+  <p class="lead">Abra <b>Aquisição</b>. Três cliques deixam tudo pronto: o modo do MRU, a mesa e a gravação.</p>
+  <div class="cols gap-s" style="grid-template-columns:210pt 1fr;align-items:center">
+    <div class="shot" style="width:210pt"><img src="assets/screens/aquisicao-preparar.png" alt=""><b class="box " style="left:6.97%;top:15.00%;width:42.42%;height:12.00%"></b><b class="box " style="left:73.64%;top:44.33%;width:20.30%;height:10.00%"></b><b class="box " style="left:74.24%;top:80.00%;width:19.70%;height:8.33%"></b><i class="pin" style="left:4.24%;top:21.00%">1</i><i class="pin" style="left:98.18%;top:49.00%">2</i><i class="pin" style="left:98.18%;top:84.00%">3</i></div>
+    <div>
+      <ol class="legend"><li><i>1</i><span>Em <b>Preparar o MRU</b>, clique em <b>Calibração</b>.</span></li><li><i>2</i><span><b>Aplicar</b>. O MRU reinicia no modo de calibração (200 Hz a 460800 bps) e a etiqueta <b>AGORA</b> aparece no quadro em poucos segundos.</span></li><li><i>3</i><span>Em <b>Referência</b>, deixe <i>Porta automática</i> e clique em <b>Conectar</b>.</span></li></ol>
+    </div>
+  </div>
+  <div class="shot-title" style="margin-top:10pt"><b>Pronto</b>tudo verde e o botão vermelho liberado</div>
+  <div class="shot" style="width:100%"><img src="assets/screens/aquisicao-pronta.png" alt=""><b class="box " style="left:15.47%;top:31.15%;width:22.50%;height:2.56%"></b><b class="box " style="left:15.47%;top:76.67%;width:22.50%;height:19.23%"></b><b class="box " style="left:16.25%;top:90.38%;width:20.94%;height:4.23%"></b><b class="box " style="left:41.25%;top:12.82%;width:46.88%;height:2.44%"></b><i class="pin" style="left:14.84%;top:32.31%">4</i><i class="pin" style="left:14.84%;top:77.69%">5</i><i class="pin" style="left:37.81%;top:92.44%">6</i><i class="pin" style="left:40.62%;top:13.97%">7</i></div>
+  <div class="gap"><ol class="legend two"><li><i>4</i><span>A mesa aparece <b>transmitindo</b> e a etiqueta fica verde. Se disser <i>no homing</i>, espere a mesa terminar.</span></li><li><i>5</i><span>O quadro do pé muda para <b>Ensaio de calibração</b>, referência plataforma. Se disser <i>Gravação de dados</i>, falta o modo ou a mesa.</span></li><li><i>6</i><span>Clique em <b>Gravar ensaio de calibração</b>. Deixe <i>Parar sozinha após</i> vazio.</span></li><li><i>7</i><span>O gráfico mostra o MRU em linha cheia e a mesa tracejada, na mesma cor.</span></li></ol></div>
+  <div class="note bad" style="margin-top:9pt"><b>Não marque Referência em debug.</b> Ela aparece quando a mesa não está conectada e serve só para testar o app sem a mesa: o certificado sai como SEM VALIDADE.</div>
+  <footer class="bottom"><span>Measure Offshore · measureoffshore.com</span><span>Dezembro de 2026</span><span>Manual de Calibração Measure MRU · Rev. 1.0</span></footer>
+</section>
+
+<section class="page">
+  <header class="top"><img src="assets/logo.png" alt="Measure Offshore"><span><b>Measure MRU</b>&nbsp;&nbsp;|&nbsp;&nbsp;Manual de Calibração Rev. 1.0</span></header>
+  <h2><span>6</span>Gravar o ensaio<small>durante, 5 min 20 s</small></h2>
+
+  <figure>
+    <svg viewBox="0 0 516 62" width="516pt" height="62pt">
+      <g font-size="7" font-weight="700" fill="#fff">
+        <rect x="0" y="14" width="32" height="24" fill="#8a8398"/><rect x="32" y="14" width="161" height="24" fill="#2a78d6"/><rect x="193" y="14" width="161" height="24" fill="#eb6834"/><rect x="354" y="14" width="162" height="24" fill="#5bb98c"/>
+        <text x="16" y="28.5" text-anchor="middle" font-size="6">parada</text>
+        <text x="112" y="28.5" text-anchor="middle">PITCH ±15° · 100 s</text><text x="273" y="28.5" text-anchor="middle">ROLL ±15° · 100 s</text><text x="435" y="28.5" text-anchor="middle">REPOUSO · 100 s</text>
+      </g>
+      <path d="M44 10 q 8 -8 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0" fill="none" stroke="#2a78d6" stroke-width="1"/>
+      <path d="M205 10 q 8 -8 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0 t 16 0" fill="none" stroke="#eb6834" stroke-width="1"/>
+      <path d="M366 7 H510" stroke="#5bb98c" stroke-width="1"/>
+      <g class="ts" text-anchor="middle"><text x="1" y="48" text-anchor="start">0:00</text><text x="32" y="48">0:20</text><text x="193" y="48">2:00</text><text x="354" y="48">3:40</text><text x="515" y="48" text-anchor="end">5:20</text></g>
+      <text x="515" y="58" text-anchor="end" class="tp" font-size="6.4">ciclo completo: pode parar</text>
+      <text x="1" y="58" class="ts">a mesa recebe o $motion_start! junto com o botão Gravar</text>
+    </svg>
+  </figure>
+  <div class="gap-s"><div class="shot" style="width:100%"><img src="assets/screens/gravando.png" alt=""><b class="box " style="left:15.31%;top:11.54%;width:7.50%;height:5.13%"></b><b class="box " style="left:15.31%;top:17.69%;width:22.81%;height:3.85%"></b><b class="box " style="left:15.31%;top:24.36%;width:22.81%;height:8.46%"></b><b class="box " style="left:41.09%;top:12.56%;width:56.64%;height:79.74%"></b><b class="box red" style="left:15.47%;top:91.54%;width:22.50%;height:4.36%"></b><b class="box red" style="left:0.70%;top:80.77%;width:11.48%;height:2.82%"></b><i class="pin" style="left:14.61%;top:14.36%">1</i><i class="pin" style="left:14.61%;top:19.49%">2</i><i class="pin" style="left:14.61%;top:28.46%">3</i><i class="pin" style="left:41.09%;top:12.56%">4</i><i class="pin" style="left:14.84%;top:93.72%">5</i><i class="pin" style="left:12.66%;top:82.18%">6</i></div></div>
+  <div class="gap"><ol class="legend two"><li><i>1</i><span>Tempo gravado.</span></li><li><i>2</i><span>Fase atual da mesa: parada, pitch, roll e repouso.</span></li><li><i>3</i><span>Linhas gravadas do MRU e da mesa, subindo sem parar. <b>Perdidas</b> perto de zero.</span></li><li><i>4</i><span>MRU (linha cheia) e mesa (tracejada) quase sobrepostos.</span></li><li><i>5</i><span><b>Parar gravação</b> só depois de <i>Ciclo completo: já pode parar</i>.</span></li><li><i>6</i><span>Gravando: o aviso fica na barra lateral em qualquer tela.</span></li></ol></div>
+  <h3 style="margin-top:10pt">Confira nos primeiros 2 minutos</h3>
+  <figure style="margin-top:4pt">
+    <svg viewBox="0 0 516 96" width="516pt" height="96pt">
+      <rect x="0.5" y=".5" width="167" height="94" rx="5" fill="#fff" stroke="#1e8a4c" stroke-width="1.2"/><circle cx="14.5" cy="12.5" r="7" fill="#1e8a4c"/><path d="M11 12 L13.5 14.5 L18 9.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><text x="26" y="15.5" class="tb">Certo</text><text x="8" y="88" class="ts">a linha cheia segue a tracejada</text><path d="M8 52 H160" stroke="#e4e1ea" stroke-width=".6"/><path d="M8.0 52.0 L10.5 45.2 L13.1 39.1 L15.6 34.2 L18.1 31.1 L20.7 30.0 L23.2 31.1 L25.7 34.2 L28.3 39.1 L30.8 45.2 L33.3 52.0 L35.9 58.8 L38.4 64.9 L40.9 69.8 L43.5 72.9 L46.0 74.0 L48.5 72.9 L51.1 69.8 L53.6 64.9 L56.1 58.8 L58.7 52.0 L61.2 45.2 L63.7 39.1 L66.3 34.2 L68.8 31.1 L71.3 30.0 L73.9 31.1 L76.4 34.2 L78.9 39.1 L81.5 45.2 L84.0 52.0 L86.5 58.8 L89.1 64.9 L91.6 69.8 L94.1 72.9 L96.7 74.0 L99.2 72.9 L101.7 69.8 L104.3 64.9 L106.8 58.8 L109.3 52.0 L111.9 45.2 L114.4 39.1 L116.9 34.2 L119.5 31.1 L122.0 30.0 L124.5 31.1 L127.1 34.2 L129.6 39.1 L132.1 45.2 L134.7 52.0 L137.2 58.8 L139.7 64.9 L142.3 69.8 L144.8 72.9 L147.3 74.0 L149.9 72.9 L152.4 69.8 L154.9 64.9 L157.5 58.8 L160.0 52.0" fill="none" stroke="#2a78d6" stroke-width="1.3" stroke-dasharray="3.5 2.5"/><path d="M8.0 50.7 L10.5 44.4 L13.1 38.9 L15.6 34.9 L18.1 32.6 L20.7 32.4 L23.2 34.1 L25.7 37.8 L28.3 43.0 L30.8 49.1 L33.3 55.7 L35.9 62.0 L38.4 67.5 L40.9 71.5 L43.5 73.8 L46.0 74.0 L48.5 72.3 L51.1 68.6 L53.6 63.4 L56.1 57.3 L58.7 50.7 L61.2 44.4 L63.7 38.9 L66.3 34.9 L68.8 32.6 L71.3 32.4 L73.9 34.1 L76.4 37.8 L78.9 43.0 L81.5 49.1 L84.0 55.7 L86.5 62.0 L89.1 67.5 L91.6 71.5 L94.1 73.8 L96.7 74.0 L99.2 72.3 L101.7 68.6 L104.3 63.4 L106.8 57.3 L109.3 50.7 L111.9 44.4 L114.4 38.9 L116.9 34.9 L119.5 32.6 L122.0 32.4 L124.5 34.1 L127.1 37.8 L129.6 43.0 L132.1 49.1 L134.7 55.7 L137.2 62.0 L139.7 67.5 L142.3 71.5 L144.8 73.8 L147.3 74.0 L149.9 72.3 L152.4 68.6 L154.9 63.4 L157.5 57.3 L160.0 50.7" fill="none" stroke="#2a78d6" stroke-width="1.5" opacity=".9"/><text x="160" y="15.5" text-anchor="end" class="ts">tracejada: mesa · cheia: MRU</text><rect x="174.5" y=".5" width="167" height="94" rx="5" fill="#fff" stroke="#ddd6ea" stroke-width="0.8"/><circle cx="188.5" cy="12.5" r="7" fill="#d9342b"/><path d="M185.5 9.5 L191.5 15.5 M191.5 9.5 L185.5 15.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><text x="200" y="15.5" class="tb">Sinal trocado</text><text x="182" y="88" class="ts">a cheia é o espelho da tracejada: gire o MRU 180°</text><path d="M182 52 H334" stroke="#e4e1ea" stroke-width=".6"/><path d="M182.0 52.0 L184.5 45.2 L187.1 39.1 L189.6 34.2 L192.1 31.1 L194.7 30.0 L197.2 31.1 L199.7 34.2 L202.3 39.1 L204.8 45.2 L207.3 52.0 L209.9 58.8 L212.4 64.9 L214.9 69.8 L217.5 72.9 L220.0 74.0 L222.5 72.9 L225.1 69.8 L227.6 64.9 L230.1 58.8 L232.7 52.0 L235.2 45.2 L237.7 39.1 L240.3 34.2 L242.8 31.1 L245.3 30.0 L247.9 31.1 L250.4 34.2 L252.9 39.1 L255.5 45.2 L258.0 52.0 L260.5 58.8 L263.1 64.9 L265.6 69.8 L268.1 72.9 L270.7 74.0 L273.2 72.9 L275.7 69.8 L278.3 64.9 L280.8 58.8 L283.3 52.0 L285.9 45.2 L288.4 39.1 L290.9 34.2 L293.5 31.1 L296.0 30.0 L298.5 31.1 L301.1 34.2 L303.6 39.1 L306.1 45.2 L308.7 52.0 L311.2 58.8 L313.7 64.9 L316.3 69.8 L318.8 72.9 L321.3 74.0 L323.9 72.9 L326.4 69.8 L328.9 64.9 L331.5 58.8 L334.0 52.0" fill="none" stroke="#2a78d6" stroke-width="1.3" stroke-dasharray="3.5 2.5"/><path d="M182.0 52.0 L184.5 58.5 L187.1 64.3 L189.6 69.0 L192.1 72.0 L194.7 73.0 L197.2 72.0 L199.7 69.0 L202.3 64.3 L204.8 58.5 L207.3 52.0 L209.9 45.5 L212.4 39.7 L214.9 35.0 L217.5 32.0 L220.0 31.0 L222.5 32.0 L225.1 35.0 L227.6 39.7 L230.1 45.5 L232.7 52.0 L235.2 58.5 L237.7 64.3 L240.3 69.0 L242.8 72.0 L245.3 73.0 L247.9 72.0 L250.4 69.0 L252.9 64.3 L255.5 58.5 L258.0 52.0 L260.5 45.5 L263.1 39.7 L265.6 35.0 L268.1 32.0 L270.7 31.0 L273.2 32.0 L275.7 35.0 L278.3 39.7 L280.8 45.5 L283.3 52.0 L285.9 58.5 L288.4 64.3 L290.9 69.0 L293.5 72.0 L296.0 73.0 L298.5 72.0 L301.1 69.0 L303.6 64.3 L306.1 58.5 L308.7 52.0 L311.2 45.5 L313.7 39.7 L316.3 35.0 L318.8 32.0 L321.3 31.0 L323.9 32.0 L326.4 35.0 L328.9 39.7 L331.5 45.5 L334.0 52.0" fill="none" stroke="#2a78d6" stroke-width="1.5" opacity=".9"/><rect x="348.5" y=".5" width="167" height="94" rx="5" fill="#fff" stroke="#ddd6ea" stroke-width="0.8"/><circle cx="362.5" cy="12.5" r="7" fill="#d9342b"/><path d="M359.5 9.5 L365.5 15.5 M365.5 9.5 L359.5 15.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><text x="374" y="15.5" class="tb">Eixos trocados</text><text x="356" y="88" class="ts">o movimento aparece na outra cor: gire o MRU 90°</text><path d="M356 52 H508" stroke="#e4e1ea" stroke-width=".6"/><path d="M356.0 52.0 L358.5 45.2 L361.1 39.1 L363.6 34.2 L366.1 31.1 L368.7 30.0 L371.2 31.1 L373.7 34.2 L376.3 39.1 L378.8 45.2 L381.3 52.0 L383.9 58.8 L386.4 64.9 L388.9 69.8 L391.5 72.9 L394.0 74.0 L396.5 72.9 L399.1 69.8 L401.6 64.9 L404.1 58.8 L406.7 52.0 L409.2 45.2 L411.7 39.1 L414.3 34.2 L416.8 31.1 L419.3 30.0 L421.9 31.1 L424.4 34.2 L426.9 39.1 L429.5 45.2 L432.0 52.0 L434.5 58.8 L437.1 64.9 L439.6 69.8 L442.1 72.9 L444.7 74.0 L447.2 72.9 L449.7 69.8 L452.3 64.9 L454.8 58.8 L457.3 52.0 L459.9 45.2 L462.4 39.1 L464.9 34.2 L467.5 31.1 L470.0 30.0 L472.5 31.1 L475.1 34.2 L477.6 39.1 L480.1 45.2 L482.7 52.0 L485.2 58.8 L487.7 64.9 L490.3 69.8 L492.8 72.9 L495.3 74.0 L497.9 72.9 L500.4 69.8 L502.9 64.9 L505.5 58.8 L508.0 52.0" fill="none" stroke="#2a78d6" stroke-width="1.3" stroke-dasharray="3.5 2.5"/><path d="M356.0 52.0 L358.5 52.0 L361.1 52.0 L363.6 52.0 L366.1 52.0 L368.7 52.0 L371.2 52.0 L373.7 52.0 L376.3 52.0 L378.8 52.0 L381.3 52.0 L383.9 52.0 L386.4 52.0 L388.9 52.0 L391.5 52.0 L394.0 52.0 L396.5 52.0 L399.1 52.0 L401.6 52.0 L404.1 52.0 L406.7 52.0 L409.2 52.0 L411.7 52.0 L414.3 52.0 L416.8 52.0 L419.3 52.0 L421.9 52.0 L424.4 52.0 L426.9 52.0 L429.5 52.0 L432.0 52.0 L434.5 52.0 L437.1 52.0 L439.6 52.0 L442.1 52.0 L444.7 52.0 L447.2 52.0 L449.7 52.0 L452.3 52.0 L454.8 52.0 L457.3 52.0 L459.9 52.0 L462.4 52.0 L464.9 52.0 L467.5 52.0 L470.0 52.0 L472.5 52.0 L475.1 52.0 L477.6 52.0 L480.1 52.0 L482.7 52.0 L485.2 52.0 L487.7 52.0 L490.3 52.0 L492.8 52.0 L495.3 52.0 L497.9 52.0 L500.4 52.0 L502.9 52.0 L505.5 52.0 L508.0 52.0" fill="none" stroke="#2a78d6" stroke-width="1.5" opacity=".9"/><path d="M356.0 52.0 L358.5 45.5 L361.1 39.7 L363.6 35.0 L366.1 32.0 L368.7 31.0 L371.2 32.0 L373.7 35.0 L376.3 39.7 L378.8 45.5 L381.3 52.0 L383.9 58.5 L386.4 64.3 L388.9 69.0 L391.5 72.0 L394.0 73.0 L396.5 72.0 L399.1 69.0 L401.6 64.3 L404.1 58.5 L406.7 52.0 L409.2 45.5 L411.7 39.7 L414.3 35.0 L416.8 32.0 L419.3 31.0 L421.9 32.0 L424.4 35.0 L426.9 39.7 L429.5 45.5 L432.0 52.0 L434.5 58.5 L437.1 64.3 L439.6 69.0 L442.1 72.0 L444.7 73.0 L447.2 72.0 L449.7 69.0 L452.3 64.3 L454.8 58.5 L457.3 52.0 L459.9 45.5 L462.4 39.7 L464.9 35.0 L467.5 32.0 L470.0 31.0 L472.5 32.0 L475.1 35.0 L477.6 39.7 L480.1 45.5 L482.7 52.0 L485.2 58.5 L487.7 64.3 L490.3 69.0 L492.8 72.0 L495.3 73.0 L497.9 72.0 L500.4 69.0 L502.9 64.3 L505.5 58.5 L508.0 52.0" fill="none" stroke="#eb6834" stroke-width="1.5" opacity=".9"/>
+    </svg>
+  </figure>
+  <div class="cols" style="margin-top:8pt;font-size:8.8pt">
+    <ul class="bullets"><li>Ninguém encosta na mesa nem na bancada.</li><li>Não feche o app. O computador não dorme enquanto grava: o app impede a suspensão.</li></ul>
+    <ul class="bullets"><li>Se o app ou o computador cair, nada se perde até o último segundo: a gravação volta na Aquisição como <i>não salva</i>, com o botão <b>Abrir</b>.</li></ul>
+  </div>
+  <footer class="bottom"><span>Measure Offshore · measureoffshore.com</span><span>Dezembro de 2026</span><span>Manual de Calibração Measure MRU · Rev. 1.0</span></footer>
+</section>
+
+<section class="page">
+  <header class="top"><img src="assets/logo.png" alt="Measure Offshore"><span><b>Measure MRU</b>&nbsp;&nbsp;|&nbsp;&nbsp;Manual de Calibração Rev. 1.0</span></header>
+  <h2><span>7</span>Salvar e calibrar<small>salvar a sessão</small></h2>
+
+  <p class="lead">Ao parar, a tela mostra o resumo do ensaio. Confira e salve: a sessão vira uma pasta pronta para calibrar.</p>
+  <div class="cols gap-s" style="grid-template-columns:222pt 222pt;justify-content:space-between"><div><div class="shot-title"><b>Salvar</b>confira os números e salve</div><div class="shot" style="width:222pt"><img src="assets/screens/salvar.png" alt=""><b class="box " style="left:4.26%;top:2.24%;width:62.13%;height:19.86%"></b><b class="box " style="left:4.26%;top:22.66%;width:62.13%;height:4.20%"></b><b class="box " style="left:4.26%;top:80.56%;width:62.13%;height:4.20%"></b><b class="box " style="left:4.26%;top:87.97%;width:62.13%;height:4.20%"></b><b class="box " style="left:44.68%;top:93.43%;width:21.28%;height:4.48%"></b><i class="pin" style="left:2.55%;top:3.08%">1</i><i class="pin" style="left:2.55%;top:24.76%">2</i><i class="pin" style="left:2.55%;top:82.66%">3</i><i class="pin" style="left:2.55%;top:90.07%">4</i><i class="pin" style="left:67.66%;top:95.66%">5</i></div></div><div><div class="shot-title"><b>Salva</b>a sessão já está na pasta</div><div class="shot" style="width:222pt"><img src="assets/screens/salva.png" alt=""><b class="box " style="left:4.26%;top:7.55%;width:62.13%;height:4.48%"></b><b class="box " style="left:4.26%;top:12.59%;width:62.13%;height:12.31%"></b><b class="box " style="left:41.70%;top:93.99%;width:24.47%;height:3.92%"></b><b class="box " style="left:5.32%;top:93.99%;width:15.53%;height:3.92%"></b><i class="pin" style="left:2.55%;top:9.79%">6</i><i class="pin" style="left:2.55%;top:18.74%">7</i><i class="pin" style="left:67.66%;top:95.94%">8</i><i class="pin" style="left:2.55%;top:95.94%">9</i></div></div></div>
+  <div class="gap"><ol class="legend two"><li><i>1</i><span>Duração de pelo menos <b>5:20</b>, linhas do MRU e da mesa e o ciclo da plataforma.</span></li><li><i>2</i><span>Avisos amarelos. Poucos pacotes perdidos são normais e não impedem a calibração.</span></li><li><i>3</i><span>Nome da sessão: a data e a hora. Pode trocar por um nome seu.</span></li><li><i>4</i><span>Pasta: a padrão é a de Documentos. <b>Escolher…</b> muda.</span></li><li><i>5</i><span><b>Salvar sessão</b>. Leva alguns segundos.</span></li><li><i>6</i><span>Onde a sessão ficou.</span></li><li><i>7</i><span><b>data.csv</b> gerado, com as amostras paradas e a taxa. Sem ele não há calibração.</span></li><li><i>8</i><span><b>Calibrar esta sessão</b> abre a Calibração com ela escolhida.</span></li><li><i>9</i><span><b>Abrir pasta</b> mostra a sessão no Explorador de Arquivos.</span></li></ol></div>
+  <h3 style="margin-top:11pt">Para onde vão os arquivos</h3>
+  <div class="tree gap-s"><b>Documentos\MRU Monitor\</b>
+├── <b>Sessions\</b>                        <i>um ensaio por pasta, com data e hora</i>
+│   └── <b>2026-12-07_14-17-36\</b>
+│       ├── data.csv                    <i>MRU e mesa casados: é o que a calibração usa</i>
+│       ├── target.csv                  <i>só o MRU</i>
+│       ├── reference.csv               <i>só a mesa</i>
+│       └── info.json                   <i>modo, duração, perdas e avisos</i>
+└── <b>Calibrations\</b>
+    └── <b>2026-12-07_14-51-25_MIC926199\</b>
+        ├── certificate.pdf             <i>o certificado</i>
+        ├── calibration.json            <i>parâmetros e métricas</i>
+        └── firmware\ figures\ results\  <i>arquivos do cálculo</i></div>
+  <p style="font-size:8.4pt;color:var(--muted);margin-top:4pt">No Windows, <code>Documentos</code> é <code>C:\Users\&lt;usuário&gt;\Documents</code>. Para levar um ensaio a outro computador, copie a pasta inteira da sessão.</p>
+  <footer class="bottom"><span>Measure Offshore · measureoffshore.com</span><span>Dezembro de 2026</span><span>Manual de Calibração Measure MRU · Rev. 1.0</span></footer>
+</section>
+
+<section class="page">
+  <header class="top"><img src="assets/logo.png" alt="Measure Offshore"><span><b>Measure MRU</b>&nbsp;&nbsp;|&nbsp;&nbsp;Manual de Calibração Rev. 1.0</span></header>
+  <h2><span>7</span>Salvar e calibrar<small>calibrar</small></h2>
+
+  <div class="shot" style="width:100%"><img src="assets/screens/calibracao.png" alt=""><b class="box " style="left:15.39%;top:12.69%;width:14.06%;height:5.13%"></b><b class="box " style="left:32.50%;top:15.38%;width:44.22%;height:46.15%"></b><b class="box " style="left:32.50%;top:72.44%;width:34.45%;height:3.21%"></b><b class="box " style="left:32.50%;top:79.10%;width:44.22%;height:11.92%"></b><b class="box " style="left:68.12%;top:72.69%;width:8.59%;height:4.36%"></b><b class="box " style="left:79.69%;top:12.69%;width:17.89%;height:5.13%"></b><b class="box " style="left:79.69%;top:66.67%;width:17.89%;height:25.26%"></b><b class="box " style="left:79.69%;top:92.31%;width:17.89%;height:3.72%"></b><i class="pin" style="left:14.84%;top:13.33%">1</i><i class="pin" style="left:32.50%;top:16.67%">2</i><i class="pin" style="left:31.95%;top:73.97%">3</i><i class="pin" style="left:31.95%;top:84.87%">4</i><i class="pin" style="left:76.41%;top:73.33%">5</i><i class="pin" style="left:79.14%;top:13.33%">6</i><i class="pin" style="left:79.14%;top:67.95%">7</i><i class="pin" style="left:79.14%;top:94.23%">8</i></div>
+  <div class="gap"><ol class="legend two"><li><i>1</i><span>A sessão que acabou de ser salva, já escolhida.</span></li><li><i>2</i><span>Prévia: MRU e mesa juntos, com os trechos de pitch e de roll. Etiqueta <b>pronta para calibrar</b>.</span></li><li><i>3</i><span>Estratégia: deixe <b>LinearFit</b>, salvo orientação da engenharia.</span></li><li><i>4</i><span>Confira o <b>número de série</b> (vem do MRU), a gravidade local e a montagem <i>Em pé</i>. Ponto do heave em zero.</span></li><li><i>5</i><span><b>Calibrar</b>.</span></li><li><i>6</i><span>O pacote novo, com data e hora.</span></li><li><i>7</i><span>Resultado: erro RMS parado e em balanço de cada eixo, e o ruído dos sensores.</span></li><li><i>8</i><span><b>Enviar ao MRU em Produção</b>. Acima ficam o certificado e a pasta.</span></li></ol></div>
+  <div class="cols" style="grid-template-columns:200pt 1fr;margin-top:11pt;align-items:start">
+    <figure><div class="shot" style="width:100%"><img src="assets/screens/calibrando.png" alt=""></div><figcaption>Durante o cálculo, as 8 etapas e o tempo que falta. LinearFit leva menos de 30 s.</figcaption></figure>
+    <figure>
+      <div class="photo"><img src="assets/certificado.jpg" alt="Certificado de calibração"><i class="pin" style="left:76%;top:22%">A</i><i class="pin" style="left:4%;top:84%">B</i></div>
+      <figcaption>O certificado em PDF. <b>A</b> parecer: <i>APROVADO</i> quando atende a todos os requisitos. <b>B</b> erro de roll e pitch contra a mesa.</figcaption>
+    </figure>
+  </div>
+  <table class="data" style="margin-top:8pt">
+    <tr><th>Requisito do certificado</th><th>Limite</th><th>Requisito do certificado</th><th>Limite</th></tr>
+    <tr><td>Roll e pitch, erro RMS parado</td><td>≤ 0,20°</td><td>Giroscópio, ruído parado</td><td>≤ 0,30 °/s</td></tr>
+    <tr><td>Roll e pitch, erro RMS em balanço</td><td>≤ 0,50°</td><td>Acelerômetro, ruído parado</td><td>≤ 0,05 m/s²</td></tr>
+  </table>
+  <footer class="bottom"><span>Measure Offshore · measureoffshore.com</span><span>Dezembro de 2026</span><span>Manual de Calibração Measure MRU · Rev. 1.0</span></footer>
+</section>
+
+<section class="page">
+  <header class="top"><img src="assets/logo.png" alt="Measure Offshore"><span><b>Measure MRU</b>&nbsp;&nbsp;|&nbsp;&nbsp;Manual de Calibração Rev. 1.0</span></header>
+  <h2><span>8</span>Gravar a calibração no MRU<small>Produção</small></h2>
+
+  <p class="lead">Em <b>Produção</b> o app grava a calibração no MRU pela própria serial, confere tudo e deixa o MRU pronto para o navio. Não precisa de outro programa nem de recompilar nada.</p>
+  <div class="gap-s"><div class="shot" style="width:100%"><img src="assets/screens/producao.png" alt=""><b class="box " style="left:15.39%;top:12.44%;width:55.55%;height:3.59%"></b><b class="box " style="left:15.39%;top:38.08%;width:55.55%;height:12.44%"></b><b class="box " style="left:56.41%;top:51.92%;width:14.53%;height:4.36%"></b><b class="box " style="left:72.97%;top:7.31%;width:25.62%;height:67.31%"></b><b class="box green" style="left:72.97%;top:76.15%;width:25.62%;height:21.54%"></b><i class="pin" style="left:14.84%;top:14.10%">1</i><i class="pin" style="left:14.84%;top:41.03%">2</i><i class="pin" style="left:55.86%;top:53.97%">3</i><i class="pin" style="left:73.44%;top:7.95%">4</i><i class="pin" style="left:73.44%;top:76.92%">5</i></div></div>
+  <div class="gap"><ol class="legend two"><li><i>1</i><span>A calibração: o pacote que veio da tela Calibração já está escolhido. Confira série e hora.</span></li><li><i>2</i><span><b>Saída em operação</b>: NMEA, 10 Hz, a porta que o HMS vai ler e o baud do HMS (9600 é o comum). A barra de ocupação tem que ficar abaixo do fim.</span></li><li><i>3</i><span><b>Enviar calibração e preparar</b>.</span></li><li><i>4</i><span>Cada passo ganha um ✓: envio de cada parâmetro, conferência por CRC, gravação na flash e configuração.</span></li><li><i>5</i><span><b>Pronto para produção · verificado</b>, com a calibração <i>gravada na flash</i>.</span></li></ol></div>
+  <h3 style="margin-top:11pt">Para terminar</h3>
+  <ol class="do">
+    <li><b>Desligue e ligue a fonte do MRU.</b> O sensor interno só aplica tudo ao ligar.</li>
+    <li>Em <b>Monitor</b>, confira que o MRU voltou <b>sincronizado</b>, em <b>CALIBRADO</b> e na frequência escolhida.</li>
+    <li>Guarde o certificado: em Calibração, <b>exportar PDF…</b> salva uma cópia onde você quiser.</li>
+    <li>Desligue a fonte da mesa, solte o cabo e tire o MRU. Se for instalar em outra posição, calibre de novo nessa posição.</li>
+  </ol>
+  <div class="checklist">
+    <div class="label">Checklist de entrega</div>
+    <ul>
+      <li>Certificado com parecer <b>APROVADO</b></li>
+      <li>Produção terminou em <b>Pronto para produção · verificado</b></li>
+      <li>Calibração <b>gravada na flash</b>, com o número de série certo</li>
+      <li>MRU desligado e ligado depois da Produção</li>
+      <li>Monitor mostra <b>CALIBRADO</b> no protocolo do HMS</li>
+      <li>PDF do certificado e pasta da sessão guardados</li>
+    </ul>
+  </div>
+  <footer class="bottom"><span>Measure Offshore · measureoffshore.com</span><span>Dezembro de 2026</span><span>Manual de Calibração Measure MRU · Rev. 1.0</span></footer>
+</section>
+
+<section class="page">
+  <header class="top"><img src="assets/logo.png" alt="Measure Offshore"><span><b>Measure MRU</b>&nbsp;&nbsp;|&nbsp;&nbsp;Manual de Calibração Rev. 1.0</span></header>
+  <h2><span>!</span>Quando algo dá errado<small>diagnóstico</small></h2>
+
+  <p class="lead">As cores dizem o estado do MRU e da mesa em todas as telas, na barra do alto e no pé da barra lateral.</p>
+  <div class="status" style="margin-top:6pt">
+    <div class="ok"><b><i></i>Verde</b>Sincronizado e transmitindo. Pode seguir.</div>
+    <div class="warn"><b><i></i>Âmbar</b>Procurando, sincronizando ou reiniciando. Espere alguns segundos.</div>
+    <div class="bad"><b><i></i>Vermelho</b>Algo impede o trabalho. A faixa no alto diz o quê.</div>
+  </div>
+  <p class="lead" style="margin-top:10pt">Em qualquer tela, a faixa no alto diz o problema mais grave e como resolver. Exemplo com o stream parado:</p>
+  <div class="gap-s"><div class="shot" style="width:100%"><img src="assets/screens/faixa.png" alt=""><b class="box " style="left:1.47%;top:62.50%;width:28.39%;height:20.83%"></b><b class="box " style="left:86.81%;top:61.46%;width:7.51%;height:22.92%"></b><b class="box " style="left:94.96%;top:62.50%;width:3.94%;height:18.75%"></b><i class="pin" style="left:2.20%;top:72.92%">1</i><i class="pin" style="left:86.63%;top:72.92%">2</i><i class="pin" style="left:96.98%;top:85.42%">3</i></div></div>
+  <div class="gap-s"><ol class="legend two"><li><i>1</i><span>O motivo, em português.</span></li><li><i>2</i><span>O botão que resolve: aqui, <b>Iniciar stream</b>.</span></li><li><i>3</i><span><b>detalhes</b>: os outros avisos e os eventos do MRU.</span></li></ol></div>
+  <div style="margin-top:11pt"><table class="data"><tr><th style="width:38%">O que aparece</th><th>O que fazer</th></tr><tr><td><b>MRU fica em <i>aguardando</i></b></td><td>Fonte ligada? Meça 16 a 24 V entre o branco e o vermelho. O USB do conversor aparece no Gerenciador de Dispositivos?</td></tr><tr><td><b>Porta com ponto de exclamação no Windows</b></td><td>Falta o driver. Instale pela tela <b>Aplicativos</b> do app.</td></tr><tr><td><b>Faixa fala em bytes ilegíveis ou baud</b></td><td>Na barra do alto, deixe <i>Baud auto</i> e clique em <b>Conectar</b>.</td></tr><tr><td><b>Mesa <i>sem dados</i> ou <i>no homing</i></b></td><td>Espere o homing. Confira a fonte da mesa e o USB da placa.</td></tr><tr><td><b>Linhas do MRU não seguem as da mesa</b></td><td>Marca X fora do boreste (página 4). Pare, corrija e grave de novo.</td></tr><tr><td><b>Muitos pacotes perdidos ao salvar</b></td><td>Confira o cabo e os bornes do conversor e grave de novo.</td></tr><tr><td><b>Calibração parou com erro</b></td><td>Leia a mensagem. <i>Python incompleto</i>: em Ajustes, <b>Instalar ambiente</b>.</td></tr><tr><td><b>Certificado <i>REPROVADO</i></b></td><td>Confira os parafusos, a montagem e o cabo esticado e repita o ensaio.</td></tr><tr><td><b>Produção parou num passo com ✕</b></td><td>Confira o cabo e clique de novo. O MRU só troca a calibração depois de conferir o CRC de tudo.</td></tr></table></div>
+  <div class="note teal" style="margin-top:10pt"><b>Para a engenharia.</b> Em <b>Dispositivo</b> ficam o diagnóstico completo, os eventos do MRU desde o último boot e o terminal. Ao pedir ajuda, envie o número de série, a pasta da sessão e o certificado.</div>
+  <div class="brand" style="margin-top:14pt">
+    <img src="assets/logo.png" alt="Measure Offshore">
+    <div>
+      <b>Measure Offshore · measureoffshore.com</b>
+      <p>Desenvolvido no Polo de Inovação Campos dos Goytacazes (IFF/EMBRAPII), projeto PIFF-2411.0049, com o LAMCE/COPPE/UFRJ. Software registrado: SMH-Interface (BR 51 2026 004814-1) e firmware do dispositivo (BR 51 2026 004816-8). Telas do MRU Monitor v1.0.0. Informações sujeitas a alteração sem aviso prévio.</p>
+      <div class="partners"><img src="assets/iff.png" alt="IFF" style="height:19.5pt"><img src="assets/embrapii.png" alt="EMBRAPII" style="height:25.5pt"><img src="assets/lamce.png" alt="LAMCE" style="height:22.5pt"></div>
+    </div>
+  </div>
+  <footer class="bottom"><span>Measure Offshore · measureoffshore.com</span><span>Dezembro de 2026</span><span>Manual de Calibração Measure MRU · Rev. 1.0</span></footer>
+</section>
+
+</body>
+</html>

@@ -1,0 +1,68 @@
+% ESQUEMA DA PLACA: DRIVERS E MOTORES À ESQUERDA, ENCODERS À DIREITA, FINS DE CURSO NF EMBAIXO E A USB EM CIMA
+\begin{tikzpicture}[x=1bp, y=1bp, line cap=round, line join=round]
+    \useasboundingbox (0, 0) rectangle (515.78, -262);
+    \tikzset{fio/.style={ink!75, line width=0.9bp}, pino/.style={inner sep=0, font=\tipo{6.6}{8}\bfseries\color{white}}}
+
+    % USB
+    \fill[soft, rounded corners=9bp] (196, -2) rectangle (320, -20);
+    \node[inner sep=0, anchor=base] at (258, -14.5) {\tipo{7}{8.4}\bfseries\color{deep}USB · computador · 460800 bps};
+    \draw[fio, line width=2bp] (258, -20) -- (258, -40);
+
+    % PLACA
+    \fill[ink, rounded corners=4bp] (200, -40) rectangle (316, -200);
+    \fill[black!55, rounded corners=1.5bp] (232, -52) rectangle (284, -84);
+    \node[inner sep=0, anchor=base] at (258, -66) {\tipo{7.5}{9}\bfseries\color{white}ESP32};
+    \node[inner sep=0, anchor=base] at (258, -77) {\tipo{6}{7}\color{lilac}DevKit};
+    \node[inner sep=0, anchor=base] at (258, -160) {\tipo{6.4}{8}\color{lilac}firmware Reference};
+    \node[inner sep=0, anchor=base] at (258, -170) {\tipo{6.4}{8}\color{lilac}entradas com pull-up};
+    \node[inner sep=0, anchor=base] at (258, -180) {\tipo{6.4}{8}\color{lilac}interno de 3,3 V};
+    \foreach \y/\n in {-100/21, -114/22, -136/18, -150/19} {\fill[purple] (200, \y + 5) rectangle (216, \y - 5); \node[pino] at (208, \y) {\n};}
+    \foreach \y/\n in {-100/27, -114/14, -136/13, -150/4} {\fill[purple] (300, \y + 5) rectangle (316, \y - 5); \node[pino] at (308, \y) {\n};}
+    \foreach \x/\n in {214/33, 238/32, 278/25, 302/26} {\fill[amber] (\x - 8, -190) rectangle (\x + 8, -200); \node[pino] at (\x, -195) {\n};}
+
+    % DRIVERS E MOTORES
+    \foreach \y/\c/\n in {-107/pitch/pitch, -143/roll/roll} {
+        \fill[white, draw=line, line width=0.75bp, rounded corners=3bp] (104, \y + 15) rectangle (164, \y - 15);
+        \node[inner sep=0, anchor=base] at (134, \y + 1) {\tipo{7}{8.4}\bfseries\color{ink}driver};
+        \node[inner sep=0, anchor=base] at (134, \y - 9) {\tipo{6.4}{8}\color{\c}\n};
+        \draw[fio] (164, \y + 7) -- (200, \y + 7) (164, \y - 7) -- (200, \y - 7);
+        \fill[ink!80] (48, \y) circle (15bp);
+        \fill[ink!55] (48, \y) circle (5bp);
+        \draw[fio] (63, \y + 4) -- (104, \y + 4) (63, \y - 4) -- (104, \y - 4);
+        \node[inner sep=0, anchor=east] at (30, \y) {\caixa{28bp}{\raggedleft\rot{motor de \textcolor{\c}{\n}}}};
+    }
+    \node[inner sep=0, anchor=base] at (182, -96) {\rot{STEP}};
+    \node[inner sep=0, anchor=base] at (182, -125) {\rot{DIR}};
+    \node[inner sep=0, anchor=base] at (84, -94) {\rot{bobinas}};
+    \draw[fio, amber, -{Latex[length=3.5bp]}] (134, -62) -- (134, -92);
+    \node[inner sep=0, anchor=south] at (134, -59) {\rot{fonte dos motores}};
+
+    % ENCODERS
+    \foreach \y/\c/\n in {-107/pitch/pitch, -143/roll/roll} {
+        \draw[fio] (316, \y + 7) -- (392, \y + 7) (316, \y - 7) -- (392, \y - 7);
+        \fill[white, draw=line, line width=0.75bp, rounded corners=3bp] (392, \y + 15) rectangle (452, \y - 15);
+        \node[inner sep=0, anchor=base] at (422, \y + 1) {\tipo{7}{8.4}\bfseries\color{ink}encoder};
+        \node[inner sep=0, anchor=base] at (422, \y - 9) {\tipo{6.4}{8}\color{\c}\n};
+        \fill[purple] (468, \y) circle (13bp);
+        \fill[white] (468, \y) circle (9bp);
+        \foreach \a in {0, 30, ..., 330} \draw[purple, line width=1.4bp] ($(468, \y) + (\a:5bp)$) -- ($(468, \y) + (\a:8.5bp)$);
+        \draw[fio] (452, \y) -- (455, \y);
+        \node[inner sep=0, anchor=west] at (484, \y) {\caixa{30bp}{\rot{5000 pulsos}}};
+    }
+    \node[inner sep=0, anchor=base] at (354, -96) {\rot{A}};
+    \node[inner sep=0, anchor=base] at (354, -125) {\rot{B}};
+    \node[inner sep=0, anchor=base] at (422, -75) {\rot{VCC e GND do encoder}};
+    \draw[fio, amber, -{Latex[length=3.5bp]}] (422, -78) -- (422, -92);
+
+    % FINS DE CURSO NF E O GND COMUM
+    \draw[fio] (200, -252) -- (316, -252);
+    \foreach \x/\c/\n in {214/pitch/mín, 238/pitch/máx, 278/roll/mín, 302/roll/máx} {
+        \draw[fio] (\x, -200) -- (\x, -216) -- (\x + 7, -216) (\x, -238) -- (\x, -252);
+        \fill[ink] (\x, -238) circle (1.6bp);
+        \draw[ink, line width=1.2bp] (\x, -238) -- (\x + 9, -212);
+    }
+    \node[inner sep=0, anchor=base east] at (194, -222) {\rot{\textcolor{pitch}{pitch} mín · máx}};
+    \node[inner sep=0, anchor=base west] at (322, -222) {\rot{\textcolor{roll}{roll} mín · máx}};
+    \node[inner sep=0, anchor=base west] at (322, -255) {\rot{GND comum}};
+    \node[inner sep=0, anchor=base east] at (194, -238) {\rot{fim de curso NF}};
+\end{tikzpicture}

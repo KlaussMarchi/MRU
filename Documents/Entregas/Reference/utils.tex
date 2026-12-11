@@ -1,0 +1,95 @@
+% CORES DO DATASHEET
+\definecolor{purple}{HTML}{6B39BD}
+\definecolor{deep}{HTML}{3C0F78}
+\definecolor{ink}{HTML}{1F1A2E}
+\AtBeginDocument{\color{ink}}    % O TEXTO DO HTML É ink, NÃO PRETO
+\tcbset{coltext=ink}
+\definecolor{muted}{HTML}{615B70}
+\definecolor{line}{HTML}{DDD6EA}
+\definecolor{soft}{HTML}{F1ECF9}
+\definecolor{zebra}{HTML}{F6F4F9}
+\definecolor{mint}{HTML}{8FE0D3}
+\definecolor{lilac}{HTML}{E6E0F2}
+\definecolor{tagbg}{HTML}{E8E3F0}
+\definecolor{amber}{HTML}{D68910}
+
+% LINHA DE TEXTO COMO A DO CHROME: ASCENDENTE 1,02 E DESCENDENTE 0,40 DA FONTE DO GOOGLE, CADA UM ARREDONDADO AO PIXEL, METADE DO ENTRELINHA ACIMA E A LINHA DE BASE NO PIXEL INTEIRO DE CIMA
+\newdimen\tipoAltura
+\newcommand{\tipo}[2]{%
+    \pgfmathsetmacro\tipoA{round(1.02*#1/0.75)}%
+    \pgfmathsetmacro\tipoD{round(0.4*#1/0.75)}%
+    \pgfmathsetlength\tipoAltura{0.75*floor((#2/0.75-(\tipoA+\tipoD))/2+\tipoA)*1bp}%
+    \fontsize{#1bp}{#2bp}\selectfont
+    \setbox\strutbox\hbox{\vrule height\tipoAltura depth\dimexpr#2bp-\tipoAltura\relax width0pt}%
+    \lineskiplimit=-100bp    % O minipage VOLTA O LIMITE AO PADRÃO, E A LINHA ABAIXO DE UMA MAIS FUNDA DESCERIA
+}
+\renewcommand{\normalsize}{\tipo{10}{14.5}}
+\newcommand{\semi}{\fontseries{sb}\selectfont}
+\newcommand{\espacado}[1]{\addfontfeatures{LetterSpace=#1}\pgfmathsetmacro\espacoFator{#1/100}\spaceskip=\fontdimen2\font\advance\spaceskip by \espacoFator\fontdimen6\font\relax}    % NO CSS O letter-spacing TAMBÉM ALARGA O ESPAÇO
+
+% BLOCO: margin-top DO CSS ENCOSTADO NO FIM DO BLOCO ANTERIOR, SEM COLA ENTRE LINHAS
+\newcommand{\bloco}[1]{\par\nointerlineskip\vspace*{#1}\raggedright}
+\newcommand{\p}[2][0bp]{\bloco{#1}\strut#2\strut\par}
+
+% h2: QUADRADO NUMERADO, TÍTULO EM CAIXA ALTA E FILETE ROXO
+\newcommand{\secao}[3][10.5bp]{%
+    \bloco{-0.75bp}%
+    \begin{tikzpicture}[x=1bp, y=1bp]
+        \useasboundingbox (0, 0) rectangle (\linewidth, -21);
+        \fill[purple] (0, -0.75) rectangle (15.75, -16.5);
+        \node[anchor=base, inner sep=0, text=white] at (7.875, -11.875) {\tipo{10}{10}\bfseries #2};
+        \node[anchor=base west, inner sep=0, text=ink] at (22.5, -11.625) {\tipo{12}{12}\bfseries\MakeUppercase{#3}};
+        \fill[purple] (0, -20.25) rectangle (\linewidth, -21);
+    \end{tikzpicture}%
+    \par\nointerlineskip\vspace{#1}%
+}
+
+% h3
+\newcommand{\subtitulo}[2][0bp]{\bloco{#1}{\tipo{10}{14.5}\bfseries\color{deep}\strut#2\strut\par}}
+
+% RÓTULO EM CAIXA ALTA ESPAÇADA
+\newcommand{\rotulo}[2][0bp]{\bloco{#1}{\tipo{7.5}{10.875}\bfseries\espacado{6}\color{deep}\strut\MakeUppercase{#2}\strut\par}}
+
+% LISTA COM ▸ ROXO E LISTA NUMERADA "1. " COM RECUO PENDENTE
+\newcommand{\marca}[2][3bp]{\bloco{#1}{\leftskip=11.25bp\strut\llap{\makebox[10.75bp][l]{\color{purple}\setas ▸}}#2\strut\par}}
+\newcommand{\passo}[3][3bp]{\bloco{#1}{\leftskip=15.7bp\hskip-9.5bp\strut#2.\ #3\strut\par}}
+
+% NOTA: FUNDO LILÁS E FILETE À ESQUERDA
+\newtcolorbox{nota}[1][purple]{enhanced, sharp corners, colback=soft, colframe=#1, boxrule=0pt, leftrule=2.25bp, left=8.4bp, right=8.4bp, top=8bp, bottom=8bp, boxsep=0pt, before skip=0pt, after skip=0pt, before upper={\raggedright\tipo{9}{13.05}\strut}, after upper={\strut}}
+
+% FIGURA COM LEGENDA "Figura N –"
+\newcommand{\figura}[4][0bp]{%
+    \bloco{#1}\makebox[\linewidth][c]{\includegraphics{#2}}%
+    \bloco{#3}{\tipo{8}{11.6}\color{muted}\centering\strut#4\strut\par}%
+}
+\newcommand{\legenda}[1]{{\bfseries\color{deep}#1}}
+
+% CÓDIGO NA LINHA, A 0,88 DO TAMANHO DO TEXTO
+\newcommand{\cod}[1]{{\ttfamily\addfontfeatures{Scale=0.88}#1}}
+
+% TEXTO EM POSIÇÃO FIXA DENTRO DE UM DESENHO: O ALTO DO NÓ É O ALTO DA CAIXA DA LINHA DO CSS
+\tikzset{texto/.style={inner sep=0, outer sep=0, anchor=north west}}
+\newcommand{\caixa}[2]{\parbox[t]{#1}{\raggedright#2}}
+
+% TABELA DE DADOS: CABEÇALHO ROXO, LINHAS ALTERNADAS E FILETE CLARO EMBAIXO DE CADA LINHA
+\newcommand{\celula}[1]{\strut#1\strut}
+\NewTblrEnviron{dados}
+\SetTblrInner[dados]{colsep=4.125bp, rowsep=3.2bp, stretch=0, cells={font=\tipo{8.6}{11.438}, cmd=\celula}, row{1}={bg=deep, fg=white, font=\tipo{8.6}{11.438}\semi, abovesep=3.65bp, belowsep=3.65bp}, row{even}={bg=zebra}, hline{3-Z}={0.75bp, line}}
+\SetTblrOuter[dados]{baseline=T}
+
+% TABELA DE ESPECIFICAÇÕES: GRUPOS EM CAIXA ALTA NO FUNDO LILÁS (A LINHA DO GRUPO TEM 21 px, O CHROME ARREDONDA OS 21,6 PARA BAIXO)
+\NewTblrEnviron{especificacao}
+\SetTblrInner[especificacao]{colsep=4.125bp, rowsep=3bp, stretch=0, cells={font=\tipo{8.8}{12}, cmd=\celula}, column{1}={fg=muted}}
+\SetTblrOuter[especificacao]{baseline=T, expand=\grupo}
+\newcommand{\grupo}[1]{\SetRow{bg=soft, fg=deep, font=\tipo{7.5}{8.7}\bfseries\espacado{6}, abovesep=4.25bp, belowsep=2.95bp}\SetCell[c=2]{}\MakeUppercase{#1}}
+
+% DUAS COLUNAS ALINHADAS PELO ALTO
+\newcommand{\colunas}[4]{\bloco{0bp}\begin{minipage}[t]{#1}\vspace{0pt}#2\end{minipage}\hfill\begin{minipage}[t]{#3}\vspace{0pt}#4\end{minipage}\par}
+
+% CORES DOS EIXOS, AS MESMAS DOS GRÁFICOS DO MRU MONITOR, E OS AVISOS
+\definecolor{pitch}{HTML}{2A78D6}
+\definecolor{roll}{HTML}{EB6834}
+\definecolor{rest}{HTML}{5BB98C}
+\definecolor{idle}{HTML}{8A8398}
+\definecolor{teal}{HTML}{2A9D8F}
+\definecolor{metal}{HTML}{8E2A6A}

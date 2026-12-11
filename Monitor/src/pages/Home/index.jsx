@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faCircleDot, faFlask, faIndustry, faChartLine, faMicrochip, faHelicopter, faArrowRight, faChevronRight } from '@fortawesome/free-solid-svg-icons'
+import { faCircleDot, faFlask, faIndustry, faChartLine, faMicrochip, faHelicopter, faToolbox, faArrowRight, faChevronRight } from '@fortawesome/free-solid-svg-icons'
 import Page from '../../components/Page'
 import Horizon from '../../components/Horizon'
 import AsyncButton from '../../components/AsyncButton'
@@ -19,13 +19,14 @@ const FLOW = [
 const TOOLS = [
     {path: '/Monitor', icon: faChartLine, title: 'Monitor', text: 'Gráficos e leituras ao vivo em qualquer modo'},
     {path: '/Device', icon: faMicrochip, title: 'Dispositivo', text: 'Diagnóstico, configuração, atualizar o firmware e terminal'},
-    {path: '/HMS', icon: faHelicopter, title: 'HMS', text: 'Painel de helideque com os limites da NORMAM-223'}
+    {path: '/HMS', icon: faHelicopter, title: 'HMS', text: 'Painel de helideque com os limites da NORMAM-223'},
+    {path: '/Apps', icon: faToolbox, title: 'Aplicativos', text: 'Drivers dos cabos no Windows e o IMU GUI do Kernel-120'}
 ]
 
 const GUIDES = [
     {title: 'Calibrar um MRU', steps: [
         'Monte o MRU na plataforma na posição em que vai operar e grave o align em Dispositivo; desligue e ligue o MRU.',
-        'Em Aquisição, escolha "Para calibração", aplique e espere sincronizar. Conecte a plataforma (Table.ino, 115200 bps).',
+        'Em Aquisição, no quadro Preparar o MRU, escolha Calibração, clique em Aplicar e espere sincronizar. Conecte a plataforma de referência (460800 bps) e espere o homing terminar.',
         'Inicie a gravação: a plataforma fica parada 20 s e depois alterna pitch, roll e repouso. Grave pelo menos 320 s.',
         'Pare, salve a sessão e clique em "Calibrar esta sessão". Escolha a estratégia e rode o pipeline.',
         'Confira as métricas e o certificado e envie a calibração ao MRU em Produção.'
@@ -39,8 +40,8 @@ const GUIDES = [
     ]},
     {title: 'Sem MRU por perto', steps: [
         'Em Ajustes, ligue "Simular MRU" e escolha o movimento: sobre a plataforma, navio em ondas ou parado.',
-        'As portas SIM0 (MRU) e SIM1 (plataforma) entram nas listas e na busca automática; o MRU simulado responde como o firmware v1.0.9.',
-        'Em Aquisição, aplique "Para calibração", conecte a plataforma simulada e grave 320 s.',
+        'As portas SIM0 (MRU) e SIM1 (plataforma) entram nas listas e na busca automática; o MRU simulado responde como o firmware v1.1.0.',
+        'Em Aquisição, aplique o modo Calibração, conecte a plataforma simulada e grave 320 s.',
         'Salve, calibre e envie o pacote ao MRU simulado em Produção: o fluxo é o mesmo do aparelho de verdade.',
         'Para ver o diagnóstico funcionar, escolha uma falha simulada em Ajustes: Kernel mudo, checksum, reinícios, atualização que falha.'
     ]},
@@ -58,7 +59,8 @@ const GUIDES = [
     ]},
     {title: 'Quando algo não responde', steps: [
         'A faixa no alto de qualquer tela diz o motivo e o que fazer; os detalhes e os eventos do MRU estão em Dispositivo → Diagnóstico.',
-        'Nenhuma porta: confira o cabo e a permissão (grupo dialout no Linux).',
+        'Nenhuma porta: confira o cabo, o driver do conversor no Windows (tela Aplicativos) e a permissão no Linux (grupo dialout).',
+        'O app procura o MRU sozinho em todas as portas e volta sozinho se o cabo sair; Desconectar para a busca até o próximo Conectar.',
         'Porta abre mas sem ACK: o baud do RS232/RS422 pode ser outro; deixe o baud automático.',
         'Linhas ruins subindo: baud errado ou ruído no cabo; o contador fica no painel Stream do Monitor.',
         'Pitch e roll trocados: confira a marca de boreste e o align do Kernel.'
@@ -77,7 +79,7 @@ export default function HomePage(){
     const current = stats.mru
     const last    = getSeries('mru').last
     const synced  = link.state == 'synced'
-    const working = ['searching', 'syncing', 'rebooting'].includes(link.state)
+    const working = ['searching', 'syncing', 'rebooting'].includes(link.state) || link.busy
 
     useEffect(() => {
         if(!settings.sessions)
@@ -118,7 +120,7 @@ export default function HomePage(){
 
                 <div className='HomeLiveBody'>
                     <div className='HomeLiveState'>
-                        <span className={`Pill ${synced ? 'ok' : working ? 'warn' : link.state == 'error' ? 'bad' : ''}`}><span className={`Dot ${working ? 'pulse' : ''}`}/>{synced ? 'MRU sincronizado' : working ? 'procurando o MRU' : link.state == 'error' ? 'nenhum MRU respondeu' : link.state == 'open' ? 'porta aberta, sem ACK' : 'MRU desconectado'}</span>
+                        <span className={`Pill ${synced ? 'ok' : working ? 'warn' : link.state == 'error' ? 'bad' : ''}`}><span className={`Dot ${working ? 'pulse' : ''}`}/>{synced ? 'MRU sincronizado' : working ? 'procurando o MRU' : link.state == 'error' ? 'nenhum MRU respondeu' : link.state == 'open' ? 'porta aberta, sem ACK' : link.state == 'waiting' ? 'aguardando o MRU' : 'MRU desconectado'}</span>
                         {link.port && <span className='Muted'>{link.label ?? link.port} · {link.status?.id ?? ''} {flowing ? `· ${layout?.label ?? ''} ${current.format?.toUpperCase()} a ${Math.round(current.rate)} Hz` : '· sem stream'}</span>}
                     </div>
 
@@ -132,7 +134,7 @@ export default function HomePage(){
                     </div>
 
                     <div className='Row'>
-                        {link.state == 'off' || link.state == 'error'
+                        {['off', 'error', 'waiting'].includes(link.state)
                             ? <AsyncButton text='Conectar automaticamente' onClick={() => connect('mru')} loading={working}/>
                             : <AsyncButton text='Abrir o Monitor' icon={faArrowRight} onClick={() => navigate('/Monitor')}/>}
                         {synced && !flowing && <AsyncButton text='Iniciar stream' variant='light' onClick={async () => { await send('$stream_start!'); await sync() }}/>}

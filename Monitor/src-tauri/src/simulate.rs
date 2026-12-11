@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::thread;
 use std::time::{Duration, Instant};
 
-const FIRMWARE: &str = "v1.0.9";
+const FIRMWARE: &str = "v1.1.0";
 const LEGACY: &str = "v1.0.8";          // O ÚLTIMO SEM A ATUALIZAÇÃO COM CRC NEM O DIAGNÓSTICO
 const CONFIRM: f64 = 10.0;              // s RODANDO SEM CAIR PARA O FIRMWARE NOVO SAIR DA PROVA
 const FLASH_WAIT: f64 = 15.0;           // s SEM RECEBER NADA: O ESP DESISTE DA ATUALIZAÇÃO
@@ -27,16 +27,20 @@ const GRAVITY: f64 = 9.785;             // g LOCAL DO ENSAIO
 const BOOT: f64 = 2.5;                  // s QUE O MRU FICA MUDO REINICIANDO
 const RATE: f64 = 200.0;                // Hz DO KERNEL EM HR: O PROCESSAMENTO ANDA NESTA TAXA E O STREAM DECIMA
 const ACQUISITION_BAUD: u32 = 460800;
-const TABLE_BAUD: u32 = 115200;
-const TABLE_RATE: f64 = 100.0;          // Hz DO print() DO Table.ino
+const TABLE_BAUD: u32 = 460800;         // A PLATAFORMA DE REFERÊNCIA: BAUD FIXO
+const TABLE_RATE: f64 = 200.0;          // Hz DO TIMER QUE LÊ OS ENCODERS
 const TABLE_STEPS: f64 = 40.0;          // PASSOS DO MOTOR POR GRAU
-const TABLE_HOMING: f64 = 0.5;          // s DO home() DEPOIS DO RESET QUE A ABERTURA DA PORTA CAUSA, COM A MESA JÁ EM CASA: A BUSCA OUVE 800 ms
-const STILL: f64 = 20.0;                // s PARADA DEPOIS DO start, O TRECHO static DA CALIBRAÇÃO
-const STAGE: f64 = 100.0;               // s DE CADA ETAPA DO Table.ino DEPOIS DOS 20 s: PITCH, ROLL E REPOUSO, EM CICLO
+const TABLE_COUNT: f64 = 0.018;         // graus POR BORDA: ENCODER DE 5000 PULSOS EM QUADRATURA x4
+const TABLE_HOMING: f64 = 6.0;          // s DO HOMING DEPOIS DE LIGAR, MICRS OU $home!
+const TABLE_FIRMWARE: &str = "v1.0.0";
+const TABLE_DRIFT: f64 = -22e-6;        // O CRISTAL DA PLACA DA PLATAFORMA CONTA 22 ppm MAIS DEVAGAR QUE O PC
+const MRU_DRIFT: f64 = 18e-6;           // E O DO MRU 18 ppm MAIS DEPRESSA: 13 ms ENTRE OS DOIS EM 320 s, O QUE O Session TEM DE DESFAZER
+const STILL: f64 = 20.0;                // s PARADA DEPOIS DO $motion_start!, O TRECHO static DA CALIBRAÇÃO
+const STAGE: f64 = 100.0;               // s DE CADA ETAPA DA PLATAFORMA DEPOIS DOS 20 s: PITCH, ROLL E REPOUSO, EM CICLO
 const RAMP: f64 = 2.0;                  // s DO ENVELOPE EM COSSENO NAS DUAS PONTAS DE CADA ETAPA
 const AMPLITUDE: f64 = 15.0;            // graus
-const MOTOR: [f64; 2] = [8000.0 / TABLE_STEPS, 6000.0 / TABLE_STEPS];    // graus/s E graus/s² DO SPEED_HZ_DEFAULT E DO ACCEL_DEFAULT DO Table.ino
-const TICK: f64 = 2.5e-4;               // s ENTRE DOIS moveTo DO laço DO Table.ino
+const MOTOR: [f64; 2] = [8000.0 / TABLE_STEPS, 6000.0 / TABLE_STEPS];    // graus/s E graus/s² DO SPEED E DO ACCEL DO Motor DA PLATAFORMA
+const TICK: f64 = 2.5e-4;               // s ENTRE DOIS moveTo DO LAÇO DA PLATAFORMA
 const GRID: f64 = 1e-3;                 // s DA TABELA DA ETAPA EXECUTADA PELO MOTOR
 const INERTIA: f64 = 0.02;              // s DA MÉDIA COM QUE A MESA SEGUE O MOTOR, QUE ALTERNA ACELERAR E FREAR A CADA PLANEJAMENTO
 const FREQUENCY: f64 = 0.3;             // Hz
@@ -155,7 +159,7 @@ impl Noise {
     }
 }
 
-// O MOVIMENTO QUE O MRU E A MESA SIMULADOS DIVIDEM: NAVIO EM ONDAS, O PROGRAMA DO Table.ino OU REPOUSO
+// O MOVIMENTO QUE O MRU E A PLATAFORMA SIMULADOS DIVIDEM: NAVIO EM ONDAS, O PROGRAMA DA PLATAFORMA OU REPOUSO
 pub struct Motion {
     pub scenario: String,
     pub released: Option<f64>,
@@ -179,11 +183,6 @@ impl Motion {
     // OUTRO PROGRAMA NO LUGAR DO ATUAL: O ANTIGO SAI EM RAMP s, SEM O SALTO DE ÂNGULO QUE O KERNEL VERIA COMO GIRO ENORME
     fn release(&mut self, released: Option<f64>) {
         (self.previous, self.released, self.changed) = (self.released, released, now());
-    }
-
-    // SEM GRAVAÇÃO A PLATAFORMA SIMULADA RODA O CICLO DIRETO, SEM OS 20 s PARADOS: O GRÁFICO NUNCA FICA PARADO
-    fn cycle(&mut self) {
-        self.release(Some(now() - STILL));
     }
 
     fn get(&self, time: f64) -> Pose {
@@ -213,7 +212,7 @@ impl Motion {
     }
 }
 
-// O ALVO DO Table.ino EM UMA ETAPA: SENOIDE COM ENVELOPE EM COSSENO DE RAMP s NAS DUAS PONTAS
+// O ALVO DA PLATAFORMA EM UMA ETAPA: SENOIDE COM ENVELOPE EM COSSENO DE RAMP s NAS DUAS PONTAS
 fn get_target(local: f64) -> f64 {
     let edge = local.min(STAGE - local);
     let envelope = if edge < RAMP { 0.5 * (1.0 - (PI * edge / RAMP).cos()) } else { 1.0 };
@@ -254,7 +253,7 @@ fn get_stage() -> &'static [f64] {
     })
 }
 
-// O PROGRAMA DO Table.ino SOLTO EM released: STILL s PARADA, DEPOIS PITCH, ROLL E REPOUSO EM CICLO, NA POSIÇÃO QUE O MOTOR ALCANÇA
+// O PROGRAMA DA PLATAFORMA SOLTO EM released: STILL s PARADA, DEPOIS PITCH, ROLL E REPOUSO EM CICLO, NA POSIÇÃO QUE O MOTOR ALCANÇA
 fn get_program(released: Option<f64>, time: f64) -> [f64; 2] {
     let Some(released) = released.filter(|released| time - released >= STILL) else { return [0.0; 2] };
     let elapsed = (time - released - STILL) % (3.0 * STAGE);
@@ -402,9 +401,10 @@ struct Mru {
     frame: Matrix,
     powered: f64,
     booting: Option<f64>,
+    booted: f64,         // O BOOT: uptime, DIÁRIO E PROVA DO FIRMWARE NOVO CONTAM DAQUI
     active: bool,
     linked: bool,
-    started: f64,
+    started: f64,        // O $stream_start!: O time DOS PACOTES CONTA DAQUI, COMO O startTime DO Streamer
     origin: f64,
     count: u64,
     emit: f64,
@@ -422,7 +422,7 @@ impl Mru {
         let settings = DEFAULTS.iter().map(|(key, value)| (key.to_string(), value.to_string())).collect();
         let calibration = KEYS.iter().map(|(key, size)| (*key, vec![0.0f32; *size])).collect();
         let host = now();
-        Mru { firmware: FIRMWARE.to_string(), prior: None, flash: None, fault: String::new(), rolled: false, reset: "poweron", partition: 0, verbose: false, logs: Vec::new(), written: 0, packets: 0, errors: 0, second: host, alarms: [false; 2], frozen: None, stall: 0, hiccup: host, applied: HashMap::new(), settings, calibration, pending: None, stored: false, align: MOUNT, frame: [[0.0; 3]; 3], powered: host, booting: Some(host), active: false, linked: false, started: host, origin: host, count: 0, emit: host, budget: 0.0, previous: None, lag: [0.0; 2], heave: Heave::new(HEAVE[0], HEAVE[1]), noise: Noise(host.to_bits() | 1), inbox: Vec::new(), out: String::new() }
+        Mru { firmware: FIRMWARE.to_string(), prior: None, flash: None, fault: String::new(), rolled: false, reset: "poweron", partition: 0, verbose: false, logs: Vec::new(), written: 0, packets: 0, errors: 0, second: host, alarms: [false; 2], frozen: None, stall: 0, hiccup: host, applied: HashMap::new(), settings, calibration, pending: None, stored: false, align: MOUNT, frame: [[0.0; 3]; 3], powered: host, booting: Some(host), booted: host, active: false, linked: false, started: host, origin: host, count: 0, emit: host, budget: 0.0, previous: None, lag: [0.0; 2], heave: Heave::new(HEAVE[0], HEAVE[1]), noise: Noise(host.to_bits() | 1), inbox: Vec::new(), out: String::new() }
     }
 
     // O QUE VALE É O QUE O BOOT LEU DA Preferences: CS: SÓ GRAVA, O REINÍCIO APLICA
@@ -470,7 +470,7 @@ impl Mru {
 
     // O Health::log DO FIRMWARE: FICA NO DIÁRIO E, COM O verbose LIGADO, SAI NA PORTA
     fn log(&mut self, level: char, text: &str) {
-        let time = now() - self.started;
+        let time = now() - self.booted;
         self.logs.push((time, level, text.to_string()));
         self.written += 1;
 
@@ -496,8 +496,8 @@ impl Mru {
     }
 
     fn get_diagnostics(&self) -> String {
-        json!({"uptime": (now() - self.started) as u64, "reset": self.reset, "heap": 251000, "heap_min": 198000, "partition": PARTITIONS[self.partition], "sketch_free": PARTITION, "rolled_back": self.rolled, "stall": self.stall, "logs": self.written, "verbose": self.verbose,
-            "kernel": {"found": self.is_found(), "alive": self.is_alive(), "frozen": self.alarms[1], "baud": ACQUISITION_BAUD, "rate": if self.is_alive() { RATE } else { 0.0 }, "packets": self.packets, "errors": self.errors, "silence": if self.is_alive() { 2 } else { ((now() - self.started) * 1000.0) as u64 }, "temperature": 35.2},
+        json!({"uptime": (now() - self.booted) as u64, "reset": self.reset, "heap": 251000, "heap_min": 198000, "partition": PARTITIONS[self.partition], "sketch_free": PARTITION, "rolled_back": self.rolled, "stall": self.stall, "logs": self.written, "verbose": self.verbose,
+            "kernel": {"found": self.is_found(), "alive": self.is_alive(), "frozen": self.alarms[1], "baud": ACQUISITION_BAUD, "rate": if self.is_alive() { RATE } else { 0.0 }, "packets": self.packets, "errors": self.errors, "silence": if self.is_alive() { 2 } else { ((now() - self.booted) * 1000.0) as u64 }, "temperature": 35.2},
             "stream": {"active": self.active, "port": "RS232", "lines": self.count, "skipped": 0},
             "processing": {"count": self.count, "invalid": 0}, "simulated": true}).to_string()
     }
@@ -509,7 +509,7 @@ impl Mru {
 
     // O Health::update DO FIRMWARE, UMA VEZ POR SEGUNDO, E AS QUEDAS QUE A FALHA ESCOLHIDA PEDE
     fn check_health(&mut self, host: f64) {
-        if self.prior.is_some() && self.fault == "rollback" && host - self.started > 3.0 {
+        if self.prior.is_some() && self.fault == "rollback" && host - self.booted > 3.0 {
             self.firmware = self.prior.take().unwrap();
             self.rolled = true;
             self.partition = 1 - self.partition;
@@ -518,12 +518,12 @@ impl Mru {
             return;
         }
 
-        if self.prior.is_some() && host - self.started > CONFIRM {
+        if self.prior.is_some() && host - self.booted > CONFIRM {
             self.prior = None;
             self.log('I', &format!("firmware novo confirmado depois de {CONFIRM} s"));
         }
 
-        if self.fault == "crash" && host - self.started > CRASH_PERIOD {
+        if self.fault == "crash" && host - self.booted > CRASH_PERIOD {
             self.restart(None);
             self.reset = "panic";
             return;
@@ -718,7 +718,7 @@ impl Mru {
         self.alarms = [false; 2];
         self.second = host;
         self.stall = 0;
-        self.started = host;
+        self.booted = host;
         self.logs.truncate(if self.reset == "sw" || self.reset == "panic" { self.logs.len() } else { 0 });
         let (firmware, reset, partition) = (self.firmware.clone(), self.reset, PARTITIONS[self.partition]);
         self.log(if reset == "panic" { 'E' } else { 'I' }, &format!("boot {firmware}, reset {reset}, particao {partition}"));
@@ -757,7 +757,7 @@ impl Mru {
 
     fn get_status(&self) -> String {
         let (streamer, protocol, kernel) = self.get_modes();
-        json!({"id": ID, "firmware": self.firmware, "port": "RS232", "baud": self.get_baud(), "device_mode": self.get("device_mode"), "streamer_mode": streamer, "protocol": protocol, "kernel_mode": kernel, "frequency": self.get_rate(), "autostream": self.get("autostream") == 1.0, "streaming": self.active, "sensor": self.is_alive(), "kernel_baud": ACQUISITION_BAUD, "processing": self.get_chain(), "calibration": if self.stored { "flash" } else { "firmware" }, "model": self.calibration["ATTITUDE_MODEL"][0], "align": self.align, "simulated": true}).to_string()
+        json!({"device": "imu", "id": ID, "firmware": self.firmware, "port": "RS232", "baud": self.get_baud(), "device_mode": self.get("device_mode"), "streamer_mode": streamer, "protocol": protocol, "kernel_mode": kernel, "frequency": self.get_rate(), "autostream": self.get("autostream") == 1.0, "streaming": self.active, "sensor": self.is_alive(), "kernel_baud": ACQUISITION_BAUD, "processing": self.get_chain(), "calibration": if self.stored { "flash" } else { "firmware" }, "model": self.calibration["ATTITUDE_MODEL"][0], "align": self.align, "simulated": true}).to_string()
     }
 
     fn get_check(&self) -> String {
@@ -971,7 +971,7 @@ impl Mru {
         let accel_ship = [0, 1, 2].map(|i| truth_ship[i] + self.noise.gauss(0.5 * accel_noise[i]));
         let gyro_ship = [0, 1, 2].map(|i| rate_ship[i] + self.noise.gauss(0.5 * gyro_noise[i]));
         let temperature = (temperature * 10.0).round() / 10.0;
-        let stamp = ((time - self.started) * 1000.0).round() / 1000.0 + if self.noise.get() < LATE { 1e-3 } else { 0.0 };
+        let stamp = ((time - self.started) * (1.0 + MRU_DRIFT) * 1000.0).round() / 1000.0 + if self.noise.get() < LATE { 1e-3 } else { 0.0 };
 
         let (keys, values): (Vec<&str>, Vec<f64>) = match (streamer, kernel) {
             (_, 1) => {
@@ -1090,65 +1090,168 @@ impl Mru {
     }
 }
 
-// O Table.ino EM SOFTWARE: home() DEPOIS DO RESET DA ABERTURA DA PORTA, ESPERA O start E IMPRIME TEMPO, PITCH E ROLL A 100 Hz
+// A PLATAFORMA DE REFERÊNCIA EM SOFTWARE, COM O PROTOCOLO DO Hardware/Reference: HOMING AO LIGAR, ACK, $status!, STREAM EM LIST OU JSON NO RELÓGIO DA PLACA E OS ÂNGULOS NA RESOLUÇÃO DO ENCODER
 struct Table {
-    booting: Option<f64>,
+    powered: f64,
+    homing: f64,
+    homed: bool,
+    streaming: bool,
     started: f64,
     count: u64,
+    running: bool,
+    settings: HashMap<String, f64>,
     inbox: Vec<u8>,
     out: String,
 }
 
 impl Table {
     fn new() -> Table {
-        let host = now();
-        Table { booting: Some(host), started: host, count: 0, inbox: Vec::new(), out: String::new() }
+        let mut table = Table { powered: now(), homing: now(), homed: false, streaming: false, started: 0.0, count: 0, running: false, settings: HashMap::new(), inbox: Vec::new(), out: String::new() };
+        table.restart();
+        table
     }
 
+    fn get(&self, key: &str) -> f64 {
+        self.settings.get(key).copied().unwrap_or(match key { "protocol" => 1.0, "frequency" => TABLE_RATE, _ => 0.0 })
+    }
+
+    fn get_divider(&self) -> u64 {
+        (TABLE_RATE / self.get("frequency").clamp(1.0, TABLE_RATE)).round() as u64
+    }
+
+    // O RELÓGIO DA PLACA EM s DESDE QUE LIGOU, COM O ERRO DO CRISTAL
+    fn get_clock(&self, host: f64) -> f64 {
+        (host - self.powered) * (1.0 + TABLE_DRIFT)
+    }
+
+    fn restart(&mut self) {
+        (self.powered, self.homing, self.homed, self.running) = (now(), now(), false, false);
+        self.set_stream(self.get("autostream") == 1.0);
+    }
+
+    fn set_stream(&mut self, active: bool) {
+        (self.streaming, self.started, self.count) = (active, self.get_clock(now()), 0);
+    }
+
+    fn get_stage(&self, motion: &Motion, host: f64) -> &'static str {
+        let elapsed = motion.released.map_or(0.0, |released| host - released - STILL);
+
+        match (self.homed, self.running) {
+            (false, _) => "homing",
+            (_, false) => "idle",
+            _ if elapsed < 0.0 => "still",
+            _ => ["pitch", "roll", "rest"][((elapsed / STAGE) as usize) % 3],
+        }
+    }
+
+    fn get_angles(&self, motion: &Motion, host: f64) -> [f64; 2] {
+        let pose = motion.get(host);
+        let count = |angle: f64| if self.homed { (angle / TABLE_COUNT).round() * TABLE_COUNT } else { 0.0 };
+        [count(pose.pitch), count(pose.roll)]
+    }
+
+    fn get_status(&self, motion: &Motion, host: f64) -> String {
+        let angles = self.get_angles(motion, host);
+        let elapsed = motion.released.filter(|_| self.running).map_or(0.0, |released| host - released);
+        json!({"device": "reference", "id": "SIMULADOR02", "firmware": TABLE_FIRMWARE, "baud": TABLE_BAUD, "protocol": self.get("protocol"), "frequency": TABLE_RATE / self.get_divider() as f64, "autostream": self.get("autostream") == 1.0, "streaming": self.streaming, "stage": self.get_stage(motion, host), "elapsed": elapsed, "homed": self.homed, "working": true, "samples": ((self.get_clock(host)) * TABLE_RATE) as u64, "lost": 0, "uptime": self.get_clock(host), "angles": angles, "motor": angles, "target": angles, "errors": [0, 0], "switches": [0, 0, 0, 0], "simulated": true}).to_string()
+    }
+
+    fn respond(&mut self, motion: &mut Motion, command: &str, host: f64) {
+        let (key, value) = command.trim_start_matches(['C', 'I']).trim_start_matches(['S', 'F', 'D']).trim_start_matches(':').split_once('$').unwrap_or(("", ""));
+        let (key, value) = (key.to_string(), value.trim_end_matches('!').to_string());
+
+        let answer = match command {
+            "MICRS" => None,
+            "$ackoneledge!" => Some("$MICACK!".to_string()),
+            "$firmware!" => Some(TABLE_FIRMWARE.to_string()),
+            "$status!" => Some(self.get_status(motion, host)),
+            "$settings!" => Some(json!({"protocol": self.get("protocol"), "frequency": self.get("frequency"), "autostream": self.get("autostream") == 1.0}).to_string()),
+            "$check_sensor!" => Some("OK".to_string()),
+            "$stream_start!" | "$stream_stop!" => None,
+            "$motion_start!" if self.homed => Some("$OK:motion_start!".to_string()),
+            "$motion_start!" => Some("$ERROR:homing!".to_string()),
+            "$motion_stop!" => Some("$OK:motion_stop!".to_string()),
+            "$home!" => Some("$OK:home!".to_string()),
+            "$encoder_reset!" if self.running => Some("$ERROR:running!".to_string()),
+            "$encoder_reset!" => Some("$OK:encoder_reset!".to_string()),
+            "$ERASE!" => Some("$ERASED!".to_string()),
+            _ if command.starts_with("ID:") => Some(self.settings.get(&key).map_or("NONE".to_string(), |value| format!("${value}!"))),
+            _ if command.starts_with("CS:") || command.starts_with("CF:") => Some(format!("$OK:{key}={value}!")),
+            _ => Some("ERROR".to_string()),
+        };
+
+        if let Some(answer) = answer {
+            self.out.push_str(&format!("{answer}\r\n"));
+        }
+
+        match command {
+            "$stream_start!" => self.set_stream(true),
+            "$stream_stop!" => self.set_stream(false),
+            "$motion_start!" if self.homed => {
+                self.running = true;
+                motion.release(Some(host));
+            }
+            "$motion_stop!" => {
+                self.running = false;
+                motion.release(None);    // VOLTA AO NÍVEL EM RAMP s E ESPERA O PRÓXIMO $motion_start!, COMO O stop() DO FIRMWARE
+            }
+            "$home!" => (self.homing, self.homed, self.running) = (host, false, false),
+            "$ERASE!" => {
+                self.settings.clear();
+                self.restart();
+            }
+            "MICRS" => self.restart(),
+            _ if command.starts_with("CS:") || command.starts_with("CF:") => {
+                self.settings.insert(key, value.parse().unwrap_or(0.0));
+
+                if command.starts_with("CF:") {
+                    self.restart();
+                }
+            }
+            _ => {}
+        }
+
+        if !self.homed && motion.released.is_some() {    // REINÍCIO OU $home!: O PROGRAMA PARA E O HOMING LEVA A MESA AO NÍVEL
+            motion.release(None);
+        }
+    }
+
+    // O HOMING ACABA TABLE_HOMING s DEPOIS DE LIGAR OU DO $home! E AVISA $HOMED!; AS AMOSTRAS SAEM NOS INSTANTES DO TIMER DA PLACA, CARIMBADAS NO RELÓGIO DELA
     fn update(&mut self, motion: &mut Motion, received: &[u8]) -> String {
         let host = now();
         self.inbox.extend_from_slice(received);
 
-        if self.booting.is_some_and(|started| host - started >= TABLE_HOMING) {
-            (self.booting, self.started, self.count) = (None, host, 0);
-            self.inbox.clear();
-        }
-
         while let Some(position) = self.inbox.iter().position(|byte| *byte == b'\n') {
-            let command = String::from_utf8_lossy(&self.inbox.drain(..=position).collect::<Vec<u8>>()).to_string();
+            let line: Vec<u8> = self.inbox.drain(..=position).collect();
+            let command = String::from_utf8_lossy(&line).replace(['\r', '\n', '\t'], "");
 
-            if command.contains("reset") {
-                self.booting = Some(host);
-                continue;
+            if command.len() >= 3 {
+                self.respond(motion, &command, host);
             }
 
-            if command.contains("home") {
-                (self.started, self.count) = (host, 0);
-                continue;
-            }
-
-            if command.contains("stop") {
-                motion.cycle();
-                continue;
-            }
-
-            if command.contains("start") {
-                motion.release(Some(host));
-            }
         }
 
-        if self.booting.is_some() {
-            return String::new();
+        if !self.homed && host - self.homing >= TABLE_HOMING {
+            self.homed = true;
+            self.out.push_str("$HOMED!\r\n");
         }
 
-        self.count = self.count.max(((host - 1.0 - self.started) * TABLE_RATE).ceil().max(0.0) as u64);
-        let step = |angle: f64| (angle * TABLE_STEPS).round() / TABLE_STEPS;
+        let (period, divider) = (1.0 / TABLE_RATE, self.get_divider());
+        let clock = self.get_clock(host);
+        self.count = self.count.max(((clock - 1.0 - self.started) / period).ceil().max(0.0) as u64);
 
-        while self.started + self.count as f64 / TABLE_RATE <= host {
-            let time = self.started + self.count as f64 / TABLE_RATE;
-            let pose = motion.get(time);
-            self.out.push_str(&format!("{{\"t\":{:.3},\"pitch\":{:.2},\"roll\":{:.2}}}\n", time - self.started, step(pose.pitch) as f32, step(pose.roll) as f32));    // O print() DO Table.ino FORMATA float
+        while self.streaming && self.started + (self.count + 1) as f64 * period <= clock {
             self.count += 1;
+
+            if self.count % divider != 0 {
+                continue;
+            }
+
+            let time = self.count as f64 * period;
+            let instant = self.powered + (self.started + time) / (1.0 + TABLE_DRIFT);
+            let [pitch, roll] = self.get_angles(motion, instant);
+            let line = if self.get("protocol") == 0.0 { format!("{{\"time\":{time:.3},\"pitch\":{pitch:.3},\"roll\":{roll:.3}}}\n") } else { format!("[{time:.3},{pitch:.3},{roll:.3}]\n") };
+            self.out.push_str(&line);
         }
 
         std::mem::take(&mut self.out)
@@ -1173,14 +1276,15 @@ impl Rig {
         json!({"enabled": self.enabled.load(Ordering::SeqCst), "scenario": motion.scenario, "moving": motion.scenario != "still"})
     }
 
-    // LIGAR A SIMULAÇÃO É LIGAR O MRU, QUE GUARDA NA FLASH CONFIGURAÇÕES, CALIBRAÇÃO E ALIGN; NA PLATAFORMA SEM A MESA DO APP, O PROGRAMA ANDA SOZINHO
+    // LIGAR A SIMULAÇÃO É LIGAR O MRU, QUE GUARDA NA FLASH CONFIGURAÇÕES, CALIBRAÇÃO E ALIGN, E A PLATAFORMA, QUE FAZ O HOMING E ESPERA NO NÍVEL PELO $motion_start!
     pub fn set(&self, enabled: bool, scenario: &str) {
         if enabled && !self.enabled.swap(true, Ordering::SeqCst) {
             let mut mru = self.mru.lock().unwrap();
             mru.powered = now();
             mru.restart(None);
             mru.reset = "poweron";
-            self.motion.lock().unwrap().cycle();
+            *self.table.lock().unwrap() = Table::new();    // A PLATAFORMA LIGA JUNTO E FAZ O HOMING; ABRIR A PORTA NÃO A REINICIA, COMO NA PLACA COM RTS E DTR SOLTOS
+            self.motion.lock().unwrap().release(None);
         }
 
         self.enabled.store(enabled, Ordering::SeqCst);
@@ -1188,7 +1292,7 @@ impl Rig {
 
         if motion.scenario != scenario {
             motion.scenario = scenario.to_string();
-            motion.cycle();
+            motion.release(None);
         }
     }
 
@@ -1217,15 +1321,13 @@ impl Rig {
         }
     }
 
-    // A GRAVAÇÃO SEM A MESA DO APP RECOMEÇA O PROGRAMA DA PLATAFORMA DO MRU SIMULADO, COMO O start FARIA NA MESA
+    // A GRAVAÇÃO SEM A MESA DO APP SOLTA O PROGRAMA DA PLATAFORMA DO MRU SIMULADO, COMO O $motion_start! FARIA NA MESA
     pub fn start(&self) {
         self.motion.lock().unwrap().release(Some(now()));
     }
 
-    fn open(&self, table: bool) {
-        if table {
-            *self.table.lock().unwrap() = Table::new();
-        }
+    pub fn stop(&self) {
+        self.motion.lock().unwrap().release(None);
     }
 
     // O QUE O APARELHO TRANSMITIU DESDE A ÚLTIMA LEITURA E O BAUD DA UART DELE; COMANDO EM OUTRO BAUD NÃO CHEGA INTEIRO
@@ -1306,7 +1408,6 @@ pub fn open(rig: &Arc<Rig>, table: bool, baud: u32) -> io::Result<Link> {
         return Err(io::Error::new(ErrorKind::NotFound, "a simulação está desligada em Ajustes"));
     }
 
-    rig.open(table);
     let inbox = Arc::new(Mutex::new(Vec::new()));
     let port = SimPort { rig: rig.clone(), table, baud, inbox: inbox.clone(), pending: Vec::new(), noise: Noise(now().to_bits() | 3) };
     Ok((Box::new(port), Box::new(SimWriter(inbox))))
@@ -1502,21 +1603,65 @@ mod tests {
         assert!((curvature(STILL + 21.37) + 28.0).abs() < 2.0, "fora dos picos a mesa acelera como a senoide, sem a trepidação do motor: {}", curvature(STILL + 21.37));
     }
 
+    // O PROTOCOLO DO Hardware/Reference: ACK, $status! QUE O APP NÃO LÊ COMO AMOSTRA, $motion_start! SÓ DEPOIS DO HOMING, STREAM EM LIST E JSON A 200 Hz NO RELÓGIO DA PLACA
     #[test]
-    fn mesa_imprime_como_o_table_ino() {
+    fn plataforma_fala_o_protocolo_do_reference() {
         let mut motion = Motion::new("table", None);
         let mut table = Table::new();
-        table.booting = Some(now() - TABLE_HOMING);
-        table.update(&mut motion, b"start\n");
-        assert!(motion.released.is_none(), "o que chega durante o home() se perde");
+        let ask = |table: &mut Table, motion: &mut Motion, command: &str| table.update(motion, format!("{command}\r\n").as_bytes());
+        assert!(ask(&mut table, &mut motion, "$motion_start!").contains("$ERROR:homing!"), "no homing a mesa ainda não sabe onde é o nível");
+        assert!(motion.released.is_none());
+
+        table.homing = now() - TABLE_HOMING;
+        let answer = ask(&mut table, &mut motion, "$ackoneledge!");
+        assert!(answer.contains("$MICACK!") && answer.contains("$HOMED!"), "{answer}");
+        let status = ask(&mut table, &mut motion, "$status!");
+        assert!(matches!(crate::packet::parse(status.trim().as_bytes()), Some(crate::packet::Line::Text(_))), "o $status! não vira amostra: {status}");
+        let status: Value = serde_json::from_str(status.trim()).unwrap();
+        assert_eq!((status["device"].as_str(), status["stage"].as_str(), status["streaming"].as_bool(), status["baud"].as_u64()), (Some("reference"), Some("idle"), Some(false), Some(TABLE_BAUD as u64)));
+
+        assert!(ask(&mut table, &mut motion, "$motion_start!").contains("$OK:motion_start!"));
+        assert!(motion.released.is_some_and(|released| now() - released < 1.0), "o start solta o programa da plataforma");
+        assert!(ask(&mut table, &mut motion, "$encoder_reset!").contains("$ERROR:running!"));
+
+        ask(&mut table, &mut motion, "$stream_start!");
+        thread::sleep(Duration::from_millis(120));
+        let output = table.update(&mut motion, b"");
+        let rows: Vec<Vec<f64>> = output.lines().map(|line| line.trim_matches(['[', ']']).split(',').map(|value| value.parse().unwrap()).collect()).collect();
+        assert!(rows.len() >= 20 && rows.iter().all(|row| row.len() == 3), "{output}");
+        assert!(output.lines().all(|line| parse(line) == (Layout::Table, Format::List)));
+        assert!(rows.windows(2).all(|pair| (pair[1][0] - pair[0][0] - 0.005).abs() < 1e-9), "200 Hz no relógio da placa: {output}");
+
+        assert!(ask(&mut table, &mut motion, "CS:protocol$0!").contains("$OK:protocol=0!"));
         thread::sleep(Duration::from_millis(30));
-        let output = table.update(&mut motion, b"start\n");
-        let line = output.lines().last().unwrap();
-        assert!(line.starts_with("{\"t\":") && line.contains("\"pitch\":") && line.split("\"roll\":").nth(1).unwrap().trim_end_matches('}').split('.').nth(1).unwrap().len() == 2, "{line}");
-        assert!(motion.released.is_some(), "o start solta a mesa");
-        assert_eq!(parse(line).0, Layout::Table);
-        table.update(&mut motion, b"stop\n");
-        assert!(motion.released.is_some_and(|released| now() - released >= STILL), "o stop devolve a plataforma simulada ao ciclo livre, sem os 20 s parados");
+        let line = table.update(&mut motion, b"").lines().last().unwrap().to_string();
+        assert!(line.starts_with("{\"time\":") && parse(&line) == (Layout::Table, Format::Json), "{line}");
+
+        ask(&mut table, &mut motion, "$stream_stop!");
+        thread::sleep(Duration::from_millis(30));
+        assert!(table.update(&mut motion, b"").is_empty(), "$stream_stop! cala a porta");
+        assert!(ask(&mut table, &mut motion, "$motion_stop!").contains("$OK:motion_stop!"));
+        assert!(motion.released.is_none(), "o stop devolve a plataforma ao nível e ela espera o próximo $motion_start!");
+        ask(&mut table, &mut motion, "$motion_start!");
+        ask(&mut table, &mut motion, "$home!");
+        assert!(motion.released.is_none(), "o $home! no meio do programa para o movimento");
+    }
+
+    // O CRISTAL DA PLACA: O time DO STREAM ANDA 22 ppm MAIS DEVAGAR QUE O PC, E OS ÂNGULOS SAEM NA RESOLUÇÃO DO ENCODER
+    #[test]
+    fn plataforma_conta_no_relogio_dela() {
+        let mut motion = Motion::new("table", Some(now() - STILL - 7.0));
+        let mut table = Table::new();
+        table.homing = now() - TABLE_HOMING;
+        table.powered = now() - 1000.0;
+        assert!((table.get_clock(now()) - 1000.0 * (1.0 + TABLE_DRIFT)).abs() < 0.01);
+
+        table.update(&mut motion, b"$stream_start!\r\n");
+        thread::sleep(Duration::from_millis(40));
+        let output = table.update(&mut motion, b"");
+        let pitch: Vec<f64> = output.lines().map(|line| line.trim_matches(['[', ']']).split(',').nth(1).unwrap().parse().unwrap()).collect();
+        assert!(pitch.iter().any(|angle| angle.abs() > 1.0), "{output}");
+        assert!(pitch.iter().all(|angle| ((angle / TABLE_COUNT).round() * TABLE_COUNT - angle).abs() < 1e-3), "múltiplos de 0,018°: {output}");
     }
 
     #[test]
@@ -1530,6 +1675,19 @@ mod tests {
         let jump = steps.windows(2).map(|pair| (pair[1] - pair[0]).abs()).fold(0.0, f64::max);
         assert!(jump < 0.5, "a rampa leva o pitch a zero sem salto: {jump} graus em 5 ms");
         assert!(steps[steps.len() - 1].abs() < 1e-9, "depois da rampa a mesa está parada para o trecho static");
+    }
+
+    // O uptime CONTA DO BOOT E O time DO STREAM DO $stream_start!: O uptime VOLTANDO A ZERO NO START O APP CONTARIA COMO REINÍCIO
+    #[test]
+    fn stream_start_nao_zera_o_uptime() {
+        let motion = still();
+        let mut mru = booted(&[("autostream", "1")]);
+        mru.booted -= 100.0;
+        mru.update(&motion, b"$stream_stop!\r\n");
+        mru.update(&motion, b"$stream_start!\r\n");
+        let info: Value = serde_json::from_str(&mru.get_diagnostics()).unwrap();
+        assert!(info["uptime"].as_u64().unwrap() >= 100, "{info}");
+        assert!(now() - mru.started < 1.0, "o time do stream recomeça no start");
     }
 
     #[test]

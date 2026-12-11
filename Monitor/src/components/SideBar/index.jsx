@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { NavLink } from 'react-router-dom'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faHouse, faChartLine, faCircleDot, faFlask, faIndustry, faMicrochip, faGear, faExpand, faCompress, faHelicopter } from '@fortawesome/free-solid-svg-icons'
+import { faHouse, faChartLine, faCircleDot, faFlask, faIndustry, faMicrochip, faGear, faExpand, faCompress, faHelicopter, faToolbox } from '@fortawesome/free-solid-svg-icons'
 import { useDevice, useIssues, useLive } from '../../contexts/DeviceContext'
 import Logo from '../Logo'
 import { APP_VERSION } from '../../utils'
@@ -19,6 +19,7 @@ const GROUPS = [
     {label: 'Ferramentas', items: [
         {path: '/Device', icon: faMicrochip, label: 'Dispositivo'},
         {path: '/HMS', icon: faHelicopter, label: 'HMS'},
+        {path: '/Apps', icon: faToolbox, label: 'Aplicativos'},
         {path: '/Settings', icon: faGear, label: 'Ajustes'}
     ]}
 ]
@@ -26,6 +27,7 @@ const GROUPS = [
 const STATES = {
     off: {tone: '', label: 'desconectado'},
     searching: {tone: 'warn', label: 'procurando'},
+    waiting: {tone: '', label: 'aguardando'},
     open: {tone: 'warn', label: 'porta aberta'},
     syncing: {tone: 'warn', label: 'sincronizando'},
     rebooting: {tone: 'warn', label: 'reiniciando'},
@@ -54,6 +56,7 @@ export default function SideBar(){
     }, [])
 
     const devices = [['MRU', links.mru, stats.mru], ['Plataforma', links.table, stats.table]]
+    const drivers = issues.some(issue => ['driver', 'repair', 'apps'].includes(issue.action))
 
     return (
         <aside className='SideBarContainer'>
@@ -71,6 +74,7 @@ export default function SideBar(){
                             <NavLink key={item.path} to={item.path} end title={item.label} className={({isActive}) => `Item ${isActive ? 'active' : ''}`}>
                                 <FontAwesomeIcon icon={item.icon} className='Icon'/>
                                 <span>{item.label}</span>
+                                {item.path == '/Apps' && drivers && <span className='ItemBadge' title='Falta ou está errado o driver de um conversor'/>}
                             </NavLink>
                         ))}
                     </div>
@@ -90,7 +94,7 @@ export default function SideBar(){
                         const issue = name == 'MRU' && issues[0]?.level != 'info' ? issues[0] : null
                         return (
                             <div key={name} className={`Link ${issue ? (issue.level == 'error' ? 'bad' : 'warn') : state.tone}`} title={issue?.title ?? (link.message || state.label)}>
-                                <span className={`Dot ${['searching', 'syncing', 'rebooting'].includes(link.state) ? 'pulse' : ''}`}/>
+                                <span className={`Dot ${['searching', 'syncing', 'rebooting'].includes(link.state) || link.busy ? 'pulse' : ''}`}/>
                                 <div className='LinkText'>
                                     <b>{name}</b>
                                     <span>{link.port ? `${link.simulated ? 'simulado' : link.port.split(/[\\/]/).pop()} · ${Math.round(stat?.rate ?? 0)} Hz` : state.label}</span>

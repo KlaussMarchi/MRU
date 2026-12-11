@@ -134,3 +134,31 @@
     text-align: right;
     color: var(--muted);
 }
+
+.HealthPorts {
+    display: flex;
+    flex-direction: column;
+    gap: .2rem;
+    margin-top: .45rem;
+    padding: .4rem .55rem;
+    border-radius: 8px;
+    background: #fff;
+    font-size: .76rem;
+}
+
+.HealthPorts > div {
+    display: grid;
+    grid-template-columns: minmax(0, 11rem) minmax(0, 1fr);
+    gap: .7rem;
+}
+
+.HealthPorts .mono {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--ink);
+}
+
+.HealthPorts span:last-child {
+    color: var(--muted);
+}

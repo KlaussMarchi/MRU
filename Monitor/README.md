@@ -22,7 +22,7 @@ Monitor/
 | Node.js 20+ | `sudo apt install nodejs npm` ou [nodejs.org](https://nodejs.org) | instalador LTS de [nodejs.org](https://nodejs.org) |
 | Rust ≥ 1.89 | `curl https://sh.rustup.rs -sSf \| sh` | [rustup-init.exe](https://rustup.rs) (aceite o *Visual Studio C++ Build Tools*) |
 | Bibliotecas do Tauri | `sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libudev-dev build-essential pkg-config libssl-dev` | WebView2 já vem no Windows 11 (no 10, instale o *Evergreen Runtime*) |
-| Permissão da serial | `sudo usermod -aG dialout "$USER"` e sair/entrar da sessão | driver do conversor (CH340/FTDI/CP210x) |
+| Permissão da serial | `sudo usermod -aG dialout "$USER"` e sair/entrar da sessão | driver do conversor: tela **Aplicativos** do app (seção 9) |
 | Python 3.10+ (pipeline) | `sudo apt install python3 python3-venv` ou Miniconda | [python.org](https://www.python.org) (marque *Add to PATH*) ou Miniconda |
 
 O `src-tauri/.cargo/config.toml` faz o Cargo escolher versões compatíveis com o Rust instalado
@@ -89,7 +89,8 @@ O instalador oficial de Windows deve sair **no Windows**. Do Linux também dá p
 ## 5. Testes
 
 ```bash
-cd Monitor/src-tauri && cargo test --lib     # parser das linhas, simulador (cinemática e protocolo) e o poll do backend
+cd Monitor/src-tauri && cargo test --lib     # parser das linhas, simulador (cinemática e protocolo), poll, busca em paralelo, Get-PnpDevice e cópia dos aplicativos
+cd Monitor/src-tauri && cargo check --lib --target x86_64-pc-windows-gnu    # o código só do Windows (PowerShell, driver CH340 embutido) ao menos compila
 cd Monitor && npx vite build                 # o frontend compila
 ```
 
@@ -101,7 +102,7 @@ caminho de uma serial de verdade (`device::open`): parser, terminal, estatístic
 
 - **Como o MRU que temos:** sai de fábrica já transmitindo em modo normal, CALIBRATED, LIST, 100 Hz e 115200 bps; a
   porta se comporta como o conversor RS232 (aberta no baud errado só entrega lixo e não entende comandos). `CS:` só grava, o
-  reinício aplica; o modo aquisição sobe a UART para 460800. Emula o firmware v1.0.9 inteiro: ACK, `$status!`, `$diagnostics!`, `$log!`, eventos, atualização com rollback,
+  reinício aplica; o modo aquisição sobe a UART para 460800. Emula o firmware v1.1.0 inteiro: ACK, `$status!`, `$diagnostics!`, `$log!`, eventos, atualização com rollback,
   `$settings!`, `CF:`/`CS:`/`ID:`, `MICRS`, align, `CL:` com CRC, `$calibration_save!/erase!`, porta do stream ao ligar.
 - **Kernel realista:** ruído por eixo do ensaio real (`test3`, parado a 200 Hz: aceleração 0,0072/0,0084/0,0062 m/s²,
   giro 0,068/0,044/0,037 °/s, pitch/roll/yaw 0,0058/0,0035/0,0038°), carimbo em ms que sai 1 ms atrasado em 10,8% dos
@@ -109,15 +110,21 @@ caminho de uma serial de verdade (`device::open`): parser, terminal, estatístic
   AHRS com atraso, pacotes perdidos na taxa do ensaio (4e-4) e a banda da UART (JSON a 100 Hz não
   cabe em 9600 bps). A força específica sai da segunda derivada da posição do sensor no braço, então o heave e o pivô
   da calibração existem de verdade; o heave sai pelo mesmo filtro do firmware.
-- **Movimento:** *sobre a plataforma* repete o ciclo do `Table.ino` sem parar (100 s de pitch, 100 s de roll, 100 s de
-  repouso a 15° e 0,3 Hz, envelope em cosseno de 2 s, 40 passos/grau, `{"t","pitch","roll"}` com duas casas a 100 Hz),
-  para o Monitor e a Aquisição nunca ficarem parados. A mesa simulada segue o alvo como o motor de passo: o
+- **Plataforma de referência:** fala o protocolo do `Hardware/Reference` a 460800 bps: faz o homing por 6 s ao ligar a
+  simulação e avisa `$HOMED!`, responde ACK, `$status!` (`"device":"reference"`, etapa, encoders), `$settings!`,
+  `CS:`/`CF:`/`ID:`, `MICRS`, `$ERASE!`, `$home!`, `$encoder_reset!`, e só transmite depois do `$stream_start!`:
+  `[time,pitch,roll]` (ou JSON) a 200 Hz nos instantes do timer da placa, com os ângulos em passos de 0,018° do
+  encoder. Os dois cristais derivam de propósito (o MRU 18 ppm adiantado, a plataforma 22 ppm atrasada: 13 ms entre
+  eles em 320 s), para a sincronização da sessão ter o que corrigir. Abrir a porta não reinicia a placa.
+- **Movimento:** *sobre a plataforma* faz o que o firmware Reference faz: homing ao ligar e espera no nível até o
+  `$motion_start!`, depois 20 s parada e o ciclo de 100 s de pitch, 100 s de roll e 100 s de repouso a 15° e 0,3 Hz
+  (envelope em cosseno de 2 s, 40 passos/grau). A mesa simulada segue o alvo como o motor de passo: o
   FastAccelStepper só acelera enquanto a distância até o alvo passa a de frenagem, então fica até v²/2a ≈ 2,5° atrás
   da senoide nos cruzamentos e reverte perto do limite de 150°/s² nos picos (média de 20 ms pela inércia da mesa).
-  Conferido contra o próprio `Table.ino` compilado no PC: 98% das linhas iguais e o resto a um passo (0,025°); *navio em ondas* e *parado* completam. Ao gravar para calibração
-  o app manda `start` à plataforma (ou, sem ela, ao MRU simulado): o movimento vai a zero numa rampa de 2 s, fica 20 s
-  parado e recomeça o ciclo no mesmo instante da gravação; o `stop` do fim da gravação devolve o ciclo livre. A
-  plataforma de verdade fica parada esperando o `start`.
+  *Navio em ondas* (nunca para, bom para o Monitor e o HMS) e *parado* completam. Ao gravar para calibração o app
+  manda `$motion_start!` à plataforma (ou, sem ela, solta o programa no MRU simulado) e o ciclo começa no mesmo
+  instante da gravação. O `$motion_stop!` do fim da gravação, um `$home!` ou um reinício da placa levam a mesa ao nível
+  numa rampa de 2 s, e ela espera o próximo `$motion_start!`.
 - **Restaurar o MRU simulado** volta configurações, calibração gravada e align ao padrão de fábrica.
 
 Com isso dá para fazer o fluxo inteiro sem hardware: Aquisição → sessão → Calibração → relatório → Produção (envio da
@@ -129,17 +136,53 @@ calibração ao MRU simulado e conferência pelo CRC).
 
 Em qualquer tela, uma faixa diz o problema mais grave com o motivo e o botão que resolve, e "detalhes" mostra os outros e os eventos do MRU. Vale para quando **não há dados**: porta inexistente, sem permissão ou ocupada, baud errado (chegam bytes ilegíveis), MRU mudo, stream chegando sem ACK (fio TX), Kernel que não respondeu no boot ou parou, stream desligado. E para **dados ruins**: congelados, NaN, aceleração impossível, checksum, taxa abaixo do configurado (e se a banda comporta), perdas, linhas corrompidas, travadas, porta saturada, reinício por panic, watchdog ou queda de alimentação, MRU reiniciando sozinho.
 
-O app pergunta ao firmware (`$diagnostics!`, `$log!`) só fora da gravação, sem ocupar o terminal; os eventos em tempo real (`#E 12.340 kernel mudo`) chegam pela porta e aparecem no terminal, no chip *Eventos*. Firmware anterior à v1.0.9 não responde a isso: o que dá para ver é o que chega pela porta, e a faixa sugere atualizar. Os comandos estão no [README do firmware](../Hardware/Embedded/Main/README.md).
+O app pergunta ao firmware (`$diagnostics!`, `$log!`) só fora da gravação, sem ocupar o terminal; os eventos em tempo real (`#E 12.340 kernel mudo`) chegam pela porta e aparecem no terminal, no chip *Eventos*. Firmware anterior à v1.0.9 não responde a isso: o que dá para ver é o que chega pela porta, e a faixa sugere atualizar. Os comandos estão no [README do firmware](../Hardware/IMU/Main/README.md).
 
 ## 8. Atualizar o firmware
 
-Em **Dispositivo → Atualizar firmware**: o caminho já vem em `Hardware/Embedded/Main/build/esp32.esp32.esp32s3/Main.ino.bin` (instalado, o `.bin` que veio junto) e **Escolher…** aceita outro. O app mostra versão, tamanho, data e tempo estimado, e recusa na hora o que não serve: merged, bootloader, partitions, firmware da mesa, arquivo cortado ou corrompido. Avisa se o arquivo é mais antigo que o MRU ou que o código, e se a linha é lenta (a 9600 bps leva ~10 min; pelo USB, ~20 s).
+Em **Dispositivo → Atualizar firmware**: o caminho já vem em `Hardware/IMU/Main/build/esp32.esp32.esp32s3/Main.ino.bin` (instalado, o `.bin` que veio junto) e **Escolher…** aceita outro. O app mostra versão, tamanho, data e tempo estimado, e recusa na hora o que não serve: merged, bootloader, partitions, firmware da mesa, arquivo cortado ou corrompido. Avisa se o arquivo é mais antigo que o MRU ou que o código, e se a linha é lenta (a 9600 bps leva ~10 min; pelo USB, ~20 s).
 
 **Enviar ao MRU** conecta, se preciso, e passa por Sincronizar → Preparar → Enviar → Verificar → Reiniciar → Confirmar, com a barra e o que está acontecendo. Bloco ruim ou confirmação perdida se repetem sozinhos; o MRU só troca de firmware depois de conferir a imagem inteira, e qualquer falha deixa o atual rodando. O firmware novo fica 10 s em prova: se cair, o bootloader volta ao anterior, e o app diz isso em vez de "atualizado". Cancelar vale até o fim do envio. Gravando, a atualização é recusada.
 
 A porta fica reservada durante o envio, então outra tela não consegue mandar comando no meio. Um MRU até a v1.0.8 é atualizado pelo protocolo dele, sem CRC por bloco nem prova.
 
-## 9. Referência em debug (sem a plataforma)
+## 9. Conexão e drivers
+
+**O app acha o MRU sozinho.** Ao abrir, ele procura em todas as portas ao mesmo tempo, cada uma na sua thread (ouve; muda,
+pergunta o ACK em cada baud; a plataforma só a 460800), e repete a cada 3 s até achar. O MRU e a plataforma respondem o
+mesmo `$MICACK!`: depois dele o app pergunta o `$status!`, e `"device":"reference"` é a plataforma (firmware do MRU
+antigo, sem `$status!`, é o MRU). Conectada, a plataforma recebe `$stream_start!`; o `$HOMED!`, o `$FAULT:` e as
+respostas do `$motion_start!`/`$motion_stop!` fazem o app reler o `$status!`, e a Aquisição só libera o ensaio com ela
+no nível. Enquanto procura sem achar, a barra
+diz *aguardando* e a faixa não acusa nada: MRU desligado não é problema. Só vira aviso o que precisa de ação: falta de
+driver, CH340 do Windows Update, porta sem permissão ou em uso por outro programa. *Conectar* à mão procura uma vez e,
+sem achar, a faixa diz o que cada porta mostrou (em *detalhes*). A porta e o baud escolhidos na barra ficam guardados para
+a busca automática; *Desconectar* ou *parar* a desligam até o próximo *Conectar*.
+
+**E volta sozinho.** A porta que cai o backend reabre sozinho; se ela não voltar em 6 s e a porta for automática, o app
+procura o aparelho nas outras (o cabo pode voltar com outro nome: outra COM, outro `ttyACM`). Porta aberta com o MRU mudo
+(reiniciando, recém-ligado) é perguntada de novo a cada 3 s e sincroniza quando ele responder. Nada disso acontece
+gravando ou atualizando o firmware. A porta abre com RTS e DTR soltos, o RTS primeiro: no USB nativo do ESP32-S3 e nas
+placas ESP32 eles são o reset.
+
+**Aplicativos** (barra lateral, ou o botão da faixa quando falta um driver):
+
+| Item | O que faz |
+|---|---|
+| Conectados agora | No Windows, os conversores que o `Get-PnpDevice` vê, com driver, versão e porta COM; no Linux, as portas USB, com o driver do kernel. |
+| USB nativo do MRU | ESP32-S3: o driver já vem no Windows 10 e 11. |
+| FTDI | O conversor USB–RS232/RS422 do kit do Kernel-120: abre o instalador CDM 2.12.36.20 que veio com o Kernel. |
+| CP210x | Placas ESP32 com CP2102: abre o instalador da Silicon Labs. |
+| CH340 | Instala o driver de 2014 da WCH (assinado pela Microsoft), tira as versões 3.8+ que o Windows Update põe (alguns lotes recusam: a porta aparece, mas não abre) e desliga a troca automática de drivers pelo Windows Update. Um aviso de administrador. |
+| IMU GUI | O programa da Inertial Labs para o Kernel ligado direto ao PC (ler e gravar parâmetros, ver e gravar dados), com o manual e o ICD em PDF. |
+
+Os arquivos estão em `src-tauri/apps/` (cópias de `Documents/KernelSensor` e dos drivers do Sighir Desktop) e vão só no
+instalador do Windows; os PDFs vão em todos. Instalado, cada programa roda de uma cópia em `%LOCALAPPDATA%\com.measure.mru\apps`,
+feita uma vez por versão do app, porque o IMU GUI grava na própria pasta e o instalador do CP210x quer o `.inf` ao lado.
+No Linux os drivers já vêm no kernel e os botões de instalar ficam desligados; o IMU GUI do Linux está em
+`Documents/KernelSensor/GUI`.
+
+## 10. Referência em debug (sem a plataforma)
 
 Na Aquisição, com o MRU preparado para calibração e sem a plataforma conectada, a caixa **Referência em debug** deixa
 gravar e calibrar só com o MRU. O `Session` usa como referência os ângulos do próprio MRU (pitch, roll e proa)
@@ -149,7 +192,7 @@ certificado sai com o parecer **SEM VALIDADE** e a marca d'água **DEBUG** por c
 calibração.
 Com a plataforma conectada, a referência é sempre a dela.
 
-## 10. Telas
+## 11. Telas
 
 As telas rodam a 60 fps com o gráfico e o terminal a 200 Hz. Sombra em volta de um card com canvas custa caro: o WebKitGTK refaz o borrão a cada quadro, e só isso derrubava o gráfico para 24 fps.
 
@@ -162,16 +205,18 @@ uma cor fixa; a plataforma aparece tracejada na cor da variável do MRU.
 
 | Tela | Para quê |
 |---|---|
+| Login | Abre antes de tudo: e-mail e senha do acesso do polo, conferidos pelo backend (só o hash da senha fica no executável). Vale até fechar a janela. |
 | Início | Horizonte artificial e leituras ao vivo, conexão automática, estado do ambiente, o fluxo Aquisição → Calibração → Produção com o último resultado de cada passo, ferramentas e guias. |
 | Monitor | Gráfico ao vivo, todas as leituras, saúde do stream, resumo de 20 min (Arf, VArf, SHR) e o terminal, aberto ao entrar e recolhível, com o stream na taxa em que chega (o chip *Stream* esconde). |
-| Aquisição | O botão de gravar fica ativo assim que o MRU transmite e grava o que ele transmite. *Preparar o MRU* (opcional) troca o modo (Calibração, Escala, Calibrado, Bruto) e marca o atual com "agora"; *Referência* conecta a plataforma. O cartão do pé diz antes do clique o que vai sair: **gravação de dados** (um `mru.csv` só com as colunas do stream, para monitorar horas ou dias) ou, com o MRU em Calibração (SCALE a 200 Hz) e a plataforma ou a referência em debug, **ensaio de calibração** (a plataforma recebe `start`, e a linha do tempo mostra parado → pitch → roll → repouso). A sessão salva leva à Calibração. |
+| Aquisição | O botão de gravar fica ativo assim que o MRU transmite e grava o que ele transmite. *Preparar o MRU* (opcional) troca o modo (Calibração, Escala, Calibrado, Bruto) e marca o atual com "agora"; *Referência* conecta a plataforma. O cartão do pé diz antes do clique o que vai sair: **gravação de dados** (um `mru.csv` só com as colunas do stream, para monitorar horas ou dias) ou, com o MRU em Calibração (SCALE a 200 Hz) e a plataforma ou a referência em debug, **ensaio de calibração** (a plataforma recebe `$motion_start!`, e a linha do tempo mostra parado → pitch → roll → repouso). A sessão salva leva à Calibração. |
 | Calibração | Sessões, prévia, pipeline e a biblioteca de pacotes com o resultado de cada um. Durante o pipeline, uma janela mostra as etapas, a barra, o tempo decorrido e o restante. |
 | Produção | Envia a calibração pela serial (`CL:`, CRC por chave, flash, reinício, conferência) e configura a saída de operação com autostream. |
 | Dispositivo | Identificação do MRU, reiniciar, ver a configuração em JSON, **diagnóstico** com a lista do que está bem e os eventos do MRU desde o boot, e em abas a configuração com um reinício só, a **atualização do firmware** e o align do Kernel, com o terminal largo na mesma tela. |
+| Aplicativos | Drivers dos conversores no Windows (o que está ligado, o que falta, instalar ou consertar) e o IMU GUI do Kernel-120 com o manual e o ICD. |
 | Ajustes | Simulação com a falha simulada, Python do pipeline (escolher um ou instalar o do app), pastas e *Apagar sessões e calibrações*, que esvazia as duas pastas depois de confirmar (recusa durante uma gravação). |
 | HMS | Painel de helideque simulado sobre o stream (limites da NORMAM-223, máximos de 20 min, SHR com histerese do guia Bristow). |
 
-## 11. Pipeline × notebooks
+## 12. Pipeline × notebooks
 
 `Pipeline/<Etapa>/index.py` é a cópia dos notebooks de `Calibration/`, etapa por etapa, com a mesma API
 (`update()`, `apply()`, `getParams()`, `info()`). Mudou um lado, mude o outro.
@@ -202,21 +247,25 @@ MachineLearning do app treina e usa um modelo por execução; o `5 - Lever` lê 
 o que dá ~1e-7 no `heave_ref`; e só o app tem as guardas da referência em debug (sem trecho parado ou sem balanço), que
 não mudam nada num ensaio com a plataforma.
 
-## 12. O que falta
+## 13. O que falta
 
 - **Hardware:** o fluxo inteiro foi exercitado com o MRU e a plataforma simulados, pela interface real contra o backend
-  real, e o firmware real no PC (`Hardware/Embedded/Host`, com um Kernel falso) contra a interface real; falta repetir com o
-  MRU e a mesa de verdade (o MRU de bancada não estava disponível). Em especial: a atualização no USB nativo, em que a porta
+  real, e os dois firmwares reais no PC (`Hardware/IMU/Host`, com um Kernel falso, e `Hardware/Reference/Host`, com mesa,
+  encoders e fins de curso falsos); falta repetir com o MRU e a mesa de verdade (o MRU de bancada não estava disponível). Em especial: a atualização no USB nativo, em que a porta
   some e volta no reinício, a escrita real na flash e o rollback no bootloader de verdade.
 - **Mesa:** o atraso do motor e a aceleração tangencial da mesa simulada são previsão a partir do código do
   FastAccelStepper, ainda não medida na mesa real.
 - **Windows:** o executável e o instalador NSIS saem do Linux para `x86_64-pc-windows-gnu`, com o firmware e o pipeline
   dentro, mas nunca rodaram: abrir o app, a instalação do Python pelo app (`install.ps1`), os workers do Nature por *spawn* e a
-  ausência de janelas de console só se conferem numa máquina Windows.
+  ausência de janelas de console só se conferem numa máquina Windows. O mesmo vale para a tela Aplicativos: a leitura do
+  `Get-PnpDevice` foi conferida com saídas escritas à mão (não capturadas de um Windows), e os instaladores, o conserto do
+  CH340 e o IMU GUI nunca foram abertos pelo app.
+- **Conexão:** a busca em paralelo e a busca automática foram exercitadas com o MRU simulado; a porta que volta com outro
+  nome só se confere com o cabo de verdade.
 - **Picos de ~70° na saída calibrada do MRU real:** a simulação com o espelho do Kalman aponta uma travada da
   `thread0` seguida de um pacote com `dt` de microssegundos (o `KernelSensor` carimba o pacote na leitura): o buraco
   zera a covariância de inclinação e o `alpha = Δω/dt` explode no braço de 3,6 m do pêndulo do test1 (4–13° nivelado,
   60–160° em roll perto de pitch 85°; com braço zero, < 1°). Opções, a decidir: calibrar o braço para a instalação;
   calcular `alpha` com `max(dt, nominal)` no firmware e no notebook/pipeline; carimbar o pacote pela chegada; achar a
   causa das travadas.
-- **README.html** de `Hardware/Embedded/Main` e `Calibration` não foram regenerados (o gerador não está no repositório).
+- **README.html** de `Hardware/IMU/Main` e `Calibration` não foram regenerados (o gerador não está no repositório).

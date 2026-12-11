@@ -116,7 +116,7 @@ fn empty() -> [f64; N] {
     [f64::NAN; N]
 }
 
-// OS LAYOUTS DO streamer PELO TAMANHO DA LISTA E O [t, pitch, roll] DO Table.ino
+// OS LAYOUTS DO streamer PELO TAMANHO DA LISTA E O [time, pitch, roll] DA PLATAFORMA DE REFERÊNCIA
 fn parse_list(content: &str) -> Line {
     let numbers: Result<Vec<f64>, _> = content.split(',').map(|value| value.trim().parse::<f64>()).collect();
 
@@ -144,7 +144,7 @@ fn parse_list(content: &str) -> Line {
     Line::Packet(Packet { layout, format: Format::List, values })
 }
 
-// JSON COM pitch É AMOSTRA; O {"t","pitch","roll"} É A MESA; O RESTO ($status!, $settings!) É RESPOSTA EM TEXTO
+// JSON COM pitch É AMOSTRA; SÓ time, pitch E roll É A PLATAFORMA (O t ERA DO Table.ino); O RESTO ($status!, $settings!) É RESPOSTA EM TEXTO
 fn parse_json(line: &str) -> Line {
     let object: Map<String, Value> = match serde_json::from_str(line) {
         Ok(object) => object,
@@ -154,8 +154,11 @@ fn parse_json(line: &str) -> Line {
     let numbers: Vec<(&String, f64)> = object.iter().filter_map(|(key, value)| value.as_f64().map(|number| (key, number))).collect();
     let mut values = empty();
 
-    if numbers.len() == 3 && ["t", "pitch", "roll"].iter().all(|key| object.get(*key).map_or(false, |value| value.is_number())) {
-        values[TIME] = object["t"].as_f64().unwrap();
+    let clock = ["time", "t"].into_iter().find(|key| object.get(*key).is_some_and(|value| value.is_number()));
+    let table = numbers.len() == 3 && ["pitch", "roll"].iter().all(|key| object.get(*key).is_some_and(|value| value.is_number()));
+
+    if let Some(clock) = clock.filter(|_| table) {
+        values[TIME] = object[clock].as_f64().unwrap();
         values[PITCH] = object["pitch"].as_f64().unwrap();
         values[ROLL] = object["roll"].as_f64().unwrap();
         return Line::Packet(Packet { layout: Layout::Table, format: Format::Json, values });
@@ -286,9 +289,10 @@ mod tests {
     #[test]
     fn mesa_em_lista_e_em_json() {
         assert_eq!(packet("[1.0,7.13,0.0]").layout, Layout::Table);
-        let table = packet(r#"{"t":1.000,"pitch":7.13,"roll":0.00}"#);
-        assert_eq!(table.layout, Layout::Table);
-        assert_eq!(table.values[TIME], 1.0);
+        let table = packet(r#"{"time":1.005,"pitch":7.128,"roll":-0.018}"#);
+        assert_eq!((table.layout, table.format, table.values[TIME], table.values[ROLL]), (Layout::Table, Format::Json, 1.005, -0.018));
+        assert_eq!(packet(r#"{"t":1.000,"pitch":7.13,"roll":0.00}"#).layout, Layout::Table);
+        assert!(matches!(parse(br#"{"device":"reference","firmware":"v1.0.0","stage":"pitch","angles":[1.0,2.0],"errors":[0,0]}"#), Some(Line::Text(_))));
     }
 
     #[test]

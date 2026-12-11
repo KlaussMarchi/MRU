@@ -10,8 +10,8 @@ ESP32 usa os parâmetros exportados em `config.h` para processar novas amostras.
 ```text
 MRU/
 ├── Hardware/
-│   ├── Embedded/Main/
-│   │   ├── Main.ino                 # firmware principal: gravar no ESP32-S3
+│   ├── IMU/Main/
+│   │   ├── Main.ino                 # firmware do MRU: gravar no ESP32-S3
 │   │   ├── device/                  # inicialização, configurações e tarefas
 │   │   ├── globals/constants.h      # códigos dos modos e protocolos
 │   │   └── objects/
@@ -20,10 +20,9 @@ MRU/
 │   │       ├── telemetry/           # serial, comandos e formatos de saída
 │   │       ├── updater/             # atualização do firmware pela serial, com CRC e rollback
 │   │       └── health/              # diário de eventos e sinais de vida ($diagnostics!, $log!)
-│   ├── Embedded/Host/              # o firmware real no PC, com Kernel falso, para testar sem hardware
-│   ├── Table/                      # Table.ino: firmware da plataforma de referência, em outra placa
-│   ├── Encoder/                    # teste isolado do encoder
-│   └── Listener/                   # ponte serial auxiliar em 9600
+│   ├── IMU/Host/                   # o firmware do MRU no PC, com Kernel falso, para testar sem hardware
+│   ├── Reference/Main/             # firmware da plataforma de referência (ESP32): motores, dois encoders, pitch e roll
+│   └── Reference/Host/             # o firmware da plataforma no PC, com mesa, encoders e fins de curso simulados
 ├── Monitor/                        # app MRU Monitor (Tauri): monitor, aquisição, calibração, produção e HMS
 ├── Calibration/
 │   ├── info.json                   # identificação, teste selecionado e gravidade
@@ -41,7 +40,9 @@ MRU/
 ```
 
 Os `.h` de Main e os `index.py` internos são módulos: **não são executados
-separadamente**. Encoder e Listener não são pré-requisitos para usar o MRU.
+separadamente**. Os dois firmwares falam o mesmo protocolo (`$ackoneledge!`, `$status!`, `$stream_start!`,
+`$stream_stop!`, `CS:`, `CF:`, `ID:`, `MICRS`, LIST e JSON); o `$status!` diz quem responde (`"device":"imu"` ou
+`"device":"reference"`).
 
 ## Pipeline geral
 
@@ -93,7 +94,7 @@ em cada terminal** antes de rodar os programas.
 A instalação do core segue o [guia da Espressif](https://docs.espressif.com/projects/arduino-esp32/en/latest/installing.html).
 `Preferences`, `HardwareSerial`, `Update` e FreeRTOS já vêm com o core ESP32.
 
-Abra [`Hardware/Embedded/Main/Main.ino`](Hardware/Embedded/Main/Main.ino), mantendo
+Abra [`Hardware/IMU/Main/Main.ino`](Hardware/IMU/Main/Main.ino), mantendo
 toda a pasta `Main/`, e selecione:
 
 | Opção da IDE | Valor para o MRU |
@@ -116,21 +117,31 @@ arduino-cli core install esp32:esp32@3.3.12 --additional-urls https://espressif.
 arduino-cli lib install "ArduinoJson@7.4.3"
 
 MRU_FQBN='esp32:esp32:esp32s3:CDCOnBoot=cdc,USBMode=hwcdc'
-MRU_BUILD='Hardware/Embedded/Main/build/esp32.esp32.esp32s3'
-arduino-cli compile --fqbn "$MRU_FQBN" --output-dir "$MRU_BUILD" Hardware/Embedded/Main
+MRU_BUILD='Hardware/IMU/Main/build/esp32.esp32.esp32s3'
+arduino-cli compile --fqbn "$MRU_FQBN" --output-dir "$MRU_BUILD" Hardware/IMU/Main
 arduino-cli board list
-arduino-cli upload --fqbn "$MRU_FQBN" --port /dev/ttyACM0 --input-dir "$MRU_BUILD" Hardware/Embedded/Main
+arduino-cli upload --fqbn "$MRU_FQBN" --port /dev/ttyACM0 --input-dir "$MRU_BUILD" Hardware/IMU/Main
 ```
 
 Troque `/dev/ttyACM0` pela porta encontrada. O binário `Main.ino.bin` fica no
-caminho que o MRU Monitor oferece em Dispositivo → Atualizar firmware. Os comandos não gravam a placa da plataforma de referência.
+caminho que o MRU Monitor oferece em Dispositivo → Atualizar firmware.
+
+A placa da plataforma de referência é um **ESP32 DevKit** (ESP32 clássico, CP2102) e grava pelo USB dela:
+
+```bash
+arduino-cli lib install "FastAccelStepper@1.4.0"
+arduino-cli compile --fqbn esp32:esp32:esp32 Hardware/Reference/Main
+arduino-cli upload --fqbn esp32:esp32:esp32 --port /dev/ttyUSB0 Hardware/Reference/Main
+```
+
+Pinos, protocolo e testes no PC: [README da plataforma](Hardware/Reference/Main/README.md).
 
 ## Uso rápido e ordem dos códigos
 
 | Objetivo | Ordem |
 | --- | --- |
 | Ver medições | Gravar Main → abrir o MRU Monitor → Monitor (porta e baud automáticos). |
-| Calibrar | Gravar Main e Table nas respectivas placas → ajustar montagem → MRU Monitor: Aquisição ("Para calibração") → gravar → Calibração → Produção (envia a calibração pela serial e prepara a saída). |
+| Calibrar | Gravar Main e Table nas respectivas placas → ajustar montagem → MRU Monitor: Aquisição (modo "Calibração") → gravar → Calibração → Produção (envia a calibração pela serial e prepara a saída). |
 | Reprocessar ensaio existente | Preparar `Dataset/testN/` e `Calibration/info.json` → executar notebooks → recompilar Main para aplicar os parâmetros. |
 | Atualizar MRU em funcionamento | Compilar Main → MRU Monitor: Dispositivo → Atualizar firmware, ou carregar novamente pela IDE/CLI. |
 
@@ -166,12 +177,11 @@ filtros, correção ou modelo de atitude do projeto.
 em 115200.** O conversor USB–RS232/RS422 deve ser configurado em **460800**;
 ele não usa o baud do USB nativo. Nas UARTs, use **8N1, sem controle de fluxo**.
 
-**No ESP32 e na plataforma de referência:** grave Main no MRU e
-[`Table/Table.ino`](Hardware/Table/Table.ino), dentro de `Hardware/`, na placa
-da plataforma de referência. O firmware dela fica diretamente em **`Hardware/Table/`**.
-Confira pinos, fins de curso e recuos de homing. Depois do homing a plataforma
-fica parada esperando o `start` do Monitor; `stop` a leva de volta a zero.
-Aguarde o homing terminar. Escolha **um** dos caminhos abaixo para o MRU.
+**No ESP32 e na plataforma de referência:** grave `Hardware/IMU/Main` no MRU e
+[`Hardware/Reference/Main`](Hardware/Reference/Main/README.md) na placa da plataforma de referência.
+Confira pinos, fins de curso e recuos de homing. Ao ligar, a plataforma faz o homing, zera os dois encoders no
+nível e avisa `$HOMED!`; depois fica parada esperando o `$motion_start!` do Monitor; `$motion_stop!` a leva de volta
+ao nível. Aguarde o homing terminar. Escolha **um** dos caminhos abaixo para o MRU.
 
 ### 1.1. Aquisição por RS232 ou RS422 — recomendado
 
@@ -229,18 +239,19 @@ para 460800; o USB continua em 115200.
 | --- | --- |
 | **MRU por RS232 ou RS422 — recomendado** | **460800** |
 | **MRU por USB nativo — alternativa** | **115200** |
-| **Plataforma de referência, em sua própria porta serial** | **115200** |
+| **Plataforma de referência, em sua própria porta serial** | **460800** (fixo) |
 
 A aquisição força **SCALE + LIST + início automático**, até 200 Hz, ignorando
 frequência e protocolo salvos. O destino inicial é RS232; `$stream_start!`
 pela porta escolhida seleciona onde os dados vão sair.
 
-No **MRU Monitor**, abra **Aquisição**, escolha **"Para calibração"** e clique em
-**Aplicar no MRU**: o app manda `kernel_mode=0` e `device_mode=1` por `CS:`, reinicia o MRU uma vez, reabre a porta
+No **MRU Monitor**, abra **Aquisição**, escolha **Calibração** em *Preparar o MRU* e clique em
+**Aplicar**: o app manda `kernel_mode=0` e `device_mode=1` por `CS:`, reinicia o MRU uma vez, reabre a porta
 em 460800 (RS232/RS422) e sincroniza pelo ACK. Na barra **Plataforma de referência**, conecte a plataforma
-(Table.ino a 115200). Inicie a gravação: no mesmo instante o app manda `start` e a plataforma fica 20 s parada (o trecho
-`static`), depois alterna **100 s de pitch, 100 s de roll e 100 s de repouso** em ciclo, com amplitude de 15° e
-frequência de 0,3 Hz; parar a gravação manda `stop`. Grave pelo menos **320 s**, pare e salve: a sessão vai para `Monitor/Data/Sessions/<data_hora>/`
+(460800): o app a reconhece pelo `$status!`, manda `$stream_start!` e espera o homing. Inicie a gravação: no mesmo
+instante o app manda `$motion_start!` e a plataforma fica 20 s parada (o trecho `static`), depois alterna **100 s de
+pitch, 100 s de roll e 100 s de repouso** em ciclo, com amplitude de 15° e frequência de 0,3 Hz, medidos pelos
+encoders; parar a gravação manda `$motion_stop!`. Grave pelo menos **320 s**, pare e salve: a sessão vai para `Monitor/Data/Sessions/<data_hora>/`
 com `target.csv`, `reference.csv`, `data.csv` (MRU + plataforma casados, coluna `static`) e `info.json`.
 
 Sem plataforma de referência válida, a sessão produz apenas `target.csv`, insuficiente para calibrar.
@@ -551,7 +562,7 @@ Na etapa 3, escolha **uma alternativa**:
 | **MachineLearning** | Na pasta `MachineLearning/`: `1 - Processing.ipynb` → `2 - Model.ipynb` → `3 - Compare.ipynb` | Prepara janelas, treina e exporta. A exportação C++ existente espera um modelo linear. |
 
 Os CSVs ficam em `Dataset/testN/results/`. As células de exportação escrevem
-os `config.h` diretamente em `Hardware/Embedded/Main/objects/processing/`.
+os `config.h` diretamente em `Hardware/IMU/Main/objects/processing/`.
 **A última estratégia exportada define a atitude do firmware.** Ao alterar uma
 etapa, refaça as seguintes; rode sequencialmente. Filters e KalmanFusion fazem
 buscas de parâmetros e podem demorar bastante.
@@ -620,7 +631,7 @@ z para baixo. No RAW, as escalas dependem do pacote:
 | `Calibration/Dataset/testN/results/` | CSVs intermediários e registros JSON dos ajustes. |
 | `Calibration/Certificate/results/` | Métricas e gráficos; recriados pelo Analysis. |
 | `Calibration/Certificate/release/certificate.pdf` | Certificado; sobrescrito a cada geração. |
-| `Hardware/Embedded/Main/build/esp32.esp32.esp32s3/Main.ino.bin` | Firmware compilado. |
+| `Hardware/IMU/Main/build/esp32.esp32.esp32s3/Main.ino.bin` | Firmware compilado do MRU. |
 
 ## Atualização por serial
 
@@ -657,7 +668,8 @@ sem prova, que só vale daí em diante.
 | `FileNotFoundError` no notebook | Confira teste, `files/data.csv`, etapa anterior e diretório de trabalho. |
 | `ModuleNotFoundError` | Ative `.venv`, instale dependências e selecione Python (MRU). |
 
-Detalhes internos: [firmware Main](Hardware/Embedded/Main/README.md) e
+Detalhes internos: [firmware do MRU](Hardware/IMU/Main/README.md),
+[firmware da plataforma](Hardware/Reference/Main/README.md) e
 [pipeline de calibração](Calibration/README.md).
 
 ## Pipeline técnico de calibração
@@ -671,10 +683,16 @@ dos notebooks, validada número a número); o firmware repete em tempo real as e
 1. **MRU em aquisição** (`device_mode=1`): o firmware força SCALE + LIST e envia cada pacote do Kernel (200 Hz) com
    `time, tmp, pitch, roll, yaw, ax, ay, az, wx, wy, wz, heave, heave_rate` nos eixos do Kernel (X boreste, Y proa,
    Z para cima), aceleração em m/s² (`g·1e-6 × 9,8106`) e giro em °/s.
-2. **Plataforma de referência** (`Table.ino`): `{"t","pitch","roll"}` a 100 Hz, quantizado em 0,025°; fica parada
-   até o `start`, que o app manda ao iniciar a gravação, e roda o ciclo 20 s depois dele.
-3. **Relógios**: cada linha recebe a hora de chegada no PC (`host`). Por trecho contínuo do relógio do aparelho
-   (um trecho por reinício), o deslocamento é o quantil de 1% de `host − time`, e `time ← time + deslocamento`.
+2. **Plataforma de referência** (`Hardware/Reference`): `[time,pitch,roll]` a 200 Hz em LIST, lido de dois encoders
+   incrementais de 5000 pulsos em quadratura ×4, então em passos de 0,018°; o `time` é o instante do timer que leu
+   os encoders, no relógio da placa. Fica parada até o `$motion_start!`, que o app manda ao iniciar a gravação, e roda
+   o ciclo 20 s depois dele.
+3. **Relógios**: cada linha recebe a hora de chegada no PC (`host`). Cada placa tem o seu cristal, que deriva até
+   ~30 ppm (10 ms em 5 min). Por trecho contínuo do relógio do aparelho (um trecho por reinício), o quantil de 1% de
+   `host − time` em janelas de 10 s dá o menor atraso de chegada de cada janela; uma reta por esses pontos (refeita
+   sem as janelas mais de 2 ms acima dela, em que o PC atrasou a leitura) é o deslocamento, e
+   `time ← time + reta(time)`. Com menos de três janelas, vale um deslocamento só. Assim MRU e plataforma ficam no
+   mesmo relógio a menos de 0,1 ms ao longo do ensaio; o atraso constante que sobra o Format mede por correlação.
 4. **Instante do pacote**: o `time` do MRU é o carimbo da leitura no ESP, com ±1 ms de jitter, e o relógio deriva
    do do PC. A contagem de passos (`round(Δt/T)`, um pacote perdido conta dois), ajustada em reta por trecho, dá o
    instante de cada amostra na grade do Kernel. Os valores do MRU não mudam; só o `time`. Sem isso, a referência

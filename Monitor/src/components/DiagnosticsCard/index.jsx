@@ -12,7 +12,7 @@ export default function DiagnosticsCard(){
     const checks  = getChecks({link, stat: stats.mru, health})
     const bad     = issues.filter(issue => issue.level == 'error').length
     const warn    = issues.filter(issue => issue.level == 'warn').length
-    const summary = link.state == 'off' ? null : bad ? ['bad', `${bad} problema(s)`] : warn ? ['warn', `${warn} aviso(s)`] : ['ok', 'tudo certo']
+    const summary = !issues.length && ['off', 'waiting'].includes(link.state) ? null : bad ? ['bad', `${bad} problema(s)`] : warn ? ['warn', `${warn} aviso(s)`] : ['ok', 'tudo certo']
 
     return (
         <div className='Card DiagnosticsCard'>

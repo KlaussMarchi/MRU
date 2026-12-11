@@ -1,0 +1,145 @@
+% CORES DO MANUAL (AS DO DATASHEET E AS DOS AVISOS)
+\definecolor{purple}{HTML}{6B39BD}
+\definecolor{deep}{HTML}{3C0F78}
+\definecolor{ink}{HTML}{1F1A2E}
+\AtBeginDocument{\color{ink}}    % O TEXTO DO HTML É ink, NÃO PRETO
+\tcbset{coltext=ink}
+\definecolor{muted}{HTML}{615B70}
+\definecolor{line}{HTML}{DDD6EA}
+\definecolor{soft}{HTML}{F1ECF9}
+\definecolor{zebra}{HTML}{F6F4F9}
+\definecolor{mint}{HTML}{8FE0D3}
+\definecolor{lilac}{HTML}{E6E0F2}
+\definecolor{amber}{HTML}{D68910}
+\definecolor{ambersoft}{HTML}{FBF3E4}
+\definecolor{red}{HTML}{C0392B}
+\definecolor{redsoft}{HTML}{FBECEB}
+\definecolor{green}{HTML}{1E8A4C}
+\definecolor{greensoft}{HTML}{E7F5EC}
+\definecolor{teal}{HTML}{2A9D8F}
+\definecolor{tealsoft}{HTML}{E8F5F2}
+\definecolor{shotline}{HTML}{CFC8DC}
+\definecolor{boxred}{HTML}{D9342B}
+\definecolor{dotok}{HTML}{12A150}
+\definecolor{dotwarn}{HTML}{E0A11B}
+\definecolor{treeink}{HTML}{3B3547}
+\definecolor{treedim}{HTML}{8A8398}
+
+% LINHA DE TEXTO COMO A DO CHROME: ASCENDENTE 1,02 E DESCENDENTE 0,40 DA FONTE DO GOOGLE, CADA UM ARREDONDADO AO PIXEL, METADE DO ENTRELINHA ACIMA E A LINHA DE BASE NO PIXEL INTEIRO DE CIMA
+\newdimen\tipoAltura
+\newcommand{\tipo}[2]{%
+    \pgfmathsetmacro\tipoA{round(1.02*#1/0.75)}%
+    \pgfmathsetmacro\tipoD{round(0.4*#1/0.75)}%
+    \pgfmathsetlength\tipoAltura{0.75*floor((#2/0.75-(\tipoA+\tipoD))/2+\tipoA)*1bp}%
+    \fontsize{#1bp}{#2bp}\selectfont
+    \setbox\strutbox\hbox{\vrule height\tipoAltura depth\dimexpr#2bp-\tipoAltura\relax width0pt}%
+    \lineskiplimit=-100bp    % O minipage VOLTA O LIMITE AO PADRÃO, E A LINHA ABAIXO DE UMA MAIS FUNDA DESCERIA
+}
+\renewcommand{\normalsize}{\tipo{10}{14.5}}
+\newcommand{\semi}{\fontseries{sb}\selectfont}
+\newcommand{\espacado}[1]{\addfontfeatures{LetterSpace=#1}\pgfmathsetmacro\espacoFator{#1/100}\spaceskip=\fontdimen2\font\advance\spaceskip by \espacoFator\fontdimen6\font\relax}    % NO CSS O letter-spacing TAMBÉM ALARGA O ESPAÇO
+
+% BLOCO: margin-top DO CSS ENCOSTADO NO FIM DO BLOCO ANTERIOR, SEM COLA ENTRE LINHAS
+\newcommand{\bloco}[1]{\par\nointerlineskip\vspace*{#1}\raggedright}
+\newcommand{\p}[2][0bp]{\bloco{#1}\strut#2\strut\par}
+
+% h2: QUADRADO NUMERADO, TÍTULO EM CAIXA ALTA, TEXTO MIÚDO À DIREITA E FILETE ROXO
+\newcommand{\secao}[3][]{%
+    \bloco{0bp}%
+    \begin{tikzpicture}[x=1bp, y=1bp]
+        \useasboundingbox (0, 0) rectangle (\linewidth, -21);
+        \fill[purple] (0, -0.75) rectangle (15.75, -16.5);
+        \node[anchor=base, inner sep=0, text=white] at (7.875, -11.875) {\tipo{10}{10}\bfseries #2};
+        \node[anchor=base west, inner sep=0, text=ink] at (22.5, -11.625) {\tipo{12}{12}\bfseries\MakeUppercase{#3}};
+        \node[anchor=base east, inner sep=0, text=muted] at (\linewidth, -9.875) {\tipo{8}{8}\semi\espacado{4}#1};
+        \fill[purple] (0, -20.25) rectangle (\linewidth, -21);
+    \end{tikzpicture}%
+    \par\nointerlineskip\vspace{8bp}%
+}
+
+% h3, COM AS LINHAS A 1,4 DO MANUAL
+\newcommand{\subtitulo}[2][0bp]{\bloco{#1}{\tipo{10}{14}\bfseries\color{deep}\strut#2\strut\par}}
+
+% RÓTULO EM CAIXA ALTA ESPAÇADA
+\newcommand{\rotulo}[2][0bp]{\bloco{#1}{\tipo{7.5}{10.875}\bfseries\espacado{6}\color{deep}\strut\MakeUppercase{#2}\strut\par}}
+
+% LISTA COM ▸ ROXO
+\newcommand{\marca}[2][2.5bp]{\bloco{#1}{\leftskip=11bp\strut\llap{\makebox[10.5bp][l]{\color{purple}\setas ▸}}#2\strut\par}}
+
+% NOTA: FUNDO CLARO, FILETE COLORIDO À ESQUERDA E CANTOS DA DIREITA ARREDONDADOS
+\newtcolorbox{nota}[2][purple]{enhanced, arc=3bp, sharp corners=west, colback=#2, colframe=#1, boxrule=0pt, leftrule=2.25bp, left=8.4bp, right=8.4bp, top=7bp, bottom=7bp, boxsep=0pt, before skip=0pt, after skip=0pt, before upper={\raggedright\tipo{8.8}{12.496}\strut}, after upper={\strut}}
+
+% FIGURA COM LEGENDA "Figura N."
+\newcommand{\figura}[4][0bp]{%
+    \bloco{#1}\makebox[\linewidth][c]{\includegraphics{#2}}%
+    \legendaFigura[#3]{#4}%
+}
+\newcommand{\legendaFigura}[2][5bp]{\bloco{#1}{\tipo{7.8}{10.92}\color{muted}\centering\strut#2\strut\par}}
+\newcommand{\legenda}[1]{{\bfseries\color{deep}#1}}
+
+% CÓDIGO NA LINHA, A 0,88 DO TAMANHO DO TEXTO
+\newcommand{\cod}[1]{{\ttfamily\addfontfeatures{Scale=0.88}#1}}
+
+% TEXTO EM POSIÇÃO FIXA DENTRO DE UM DESENHO: O ALTO DO NÓ É O ALTO DA CAIXA DA LINHA DO CSS
+\tikzset{texto/.style={inner sep=0, outer sep=0, anchor=north west}}
+\newcommand{\caixa}[2]{\parbox[t]{#1}{\raggedright#2}}
+
+% TABELA DE DADOS: CABEÇALHO ROXO, LINHAS ALTERNADAS E FILETE CLARO EMBAIXO DE CADA LINHA
+\newcommand{\celula}[1]{\strut#1\strut}
+\NewTblrEnviron{dados}
+\SetTblrInner[dados]{colsep=4.5bp, rowsep=3bp, stretch=0, cells={font=\tipo{8.5}{11.05}, cmd=\celula}, row{1}={bg=deep, fg=white, font=\tipo{8.5}{11.05}\semi, abovesep=3.4bp, belowsep=3.4bp}, row{even}={bg=zebra}, hline{3-Z}={0.75bp, line}}
+\SetTblrOuter[dados]{baseline=T}
+
+% DUAS COLUNAS ALINHADAS PELO ALTO OU PELO MEIO
+\newcommand{\colunas}[4]{\bloco{0bp}\begin{minipage}[t]{#1}\vspace{0pt}#2\end{minipage}\hfill\begin{minipage}[t]{#3}\vspace{0pt}#4\end{minipage}\par}
+\newcommand{\colunasMeio}[4]{\bloco{0bp}\begin{minipage}[c]{#1}#2\end{minipage}\hfill\begin{minipage}[c]{#3}#4\end{minipage}\par}
+
+% CÍRCULO NUMERADO DAS LEGENDAS E DOS PASSOS, PRESO À LINHA DE BASE DA PRIMEIRA LINHA DO TEXTO
+\newcommand{\circulo}[5][purple]{\makebox[0pt][l]{\tikz[baseline=0pt]{\useasboundingbox (0, 0); \fill[#1] (6.75bp, #3) circle (6.75bp); \node[inner sep=0, anchor=base] at (6.75bp, #4) {\tipo{#2}{#2}\bfseries\color{white}#5};}}}
+
+% LEGENDA DE TELA: CÍRCULO DE 13,5 pt, TEXTO A 20 pt, LINHAS A 1,36
+\newcommand{\pequeno}[1]{\par\nointerlineskip{\tipo{8}{10.56}\color{muted}\strut#1\strut\par}}
+\newsavebox{\itemCaixa}
+\newcommand{\legendaItem}[3]{% LARGURA DA COLUNA, NÚMERO, TEXTO
+    \sbox{\itemCaixa}{\vtop{\hsize=#1\raggedright\leftskip=20bp\tipo{8.9}{12.104}\strut\hskip-20bp\circulo{7.8}{1bp}{-1.196bp}{#2}\hskip20bp#3\strut\par}}%
+    \ifdim\dimexpr\ht\itemCaixa+\dp\itemCaixa\relax<14bp\dp\itemCaixa=\dimexpr14bp-\ht\itemCaixa\relax\fi%    O ITEM TEM NO MÍNIMO OS 14 pt DO CÍRCULO, SEM EMPURRAR A NOTA DE BAIXO
+    \usebox{\itemCaixa}%
+}
+\newcommand{\legendaUma}[3][4.5bp]{\bloco{#1}\legendaItem{\linewidth}{#2}{#3}\par}
+\newcommand{\legendaDuas}[5][4.5bp]{\bloco{#1}\hbox to\linewidth{\legendaItem{249.89bp}{#2}{#3}\hfill\vtop{\hsize=249.89bp\ifx\relax#4\relax\else\legendaItem{249.89bp}{#4}{#5}\fi}}\par}
+
+% PASSO NUMERADO: CÍRCULO NO ALTO DA LINHA, TEXTO A 19 pt, 9,4 pt E LINHAS A 1,4
+\newcommand{\passoM}[2][5bp]{\bloco{#1}{\leftskip=19bp\tipo{9.4}{13.16}\strut\hskip-19bp\circulo{8}{1.75bp}{-0.15bp}{\the\numexpr\value{passos}\relax}\hskip19bp#2\strut\par}}
+\newcounter{passos}
+\newcommand{\passos}{\setcounter{passos}{0}}
+\newcommand{\passoN}[2][5bp]{\stepcounter{passos}\passoM[#1]{#2}}
+\newcommand{\passoNota}[1]{\par\nointerlineskip\vspace{1bp}{\tipo{8.4}{11.34}\leftskip=19bp\color{muted}\strut#1\strut\par}}
+
+% TELA OU FOTO COM MARCADORES: BORDA DE 0,75 pt, CANTO DE 5 pt, E O QUE PASSA DA BORDA É CORTADO COMO NO overflow:hidden
+\newsavebox{\telaCaixa}
+\newlength{\telaLargura}
+\newlength{\telaAltura}
+\newcommand{\tela}[4][shotline]{% COR DA BORDA, LARGURA TOTAL, IMAGEM, MARCAS
+    \setlength{\telaLargura}{\dimexpr#2-1.5bp\relax}%
+    \sbox{\telaCaixa}{\includegraphics[width=\telaLargura]{#3}}%
+    \setlength{\telaAltura}{\ht\telaCaixa}%
+    \begin{tikzpicture}[x=1bp, y=1bp]
+        \begin{scope}
+            \clip[rounded corners=4.25bp] (0.75, -0.75) rectangle ++(\telaLargura, -\telaAltura);
+            \node[inner sep=0, anchor=north west] at (0.75, -0.75) {\usebox{\telaCaixa}};
+            \begin{scope}[shift={(0.75, -0.75)}, x={(\telaLargura, 0)}, y={(0, -\telaAltura)}]
+                #4
+            \end{scope}
+        \end{scope}
+        \draw[#1, line width=0.75bp, rounded corners=4.625bp] (0.375, -0.375) rectangle ++(\dimexpr\telaLargura+0.75bp\relax, -\dimexpr\telaAltura+0.75bp\relax);
+    \end{tikzpicture}%
+}
+\newcommand{\marcador}[3]{%
+    \fill[purple] (#2, #3) circle (8.25bp);
+    \fill[white] (#2, #3) circle (7.5bp);
+    \fill[purple] (#2, #3) circle (6bp);
+    \node[inner sep=0, anchor=base] at ($(#2, #3) + (0, -2.015bp)$) {\tipo{8.6}{12.47}\bfseries\color{white}#1};
+}
+\newcommand{\moldura}[5][purple]{%
+    \draw[#1, line width=1.6bp, rounded corners=3.2bp, fill=#1, fill opacity=0.07] ($(#2, #3) + (0.8bp, -0.8bp)$) rectangle ($(#2, #3) + (#4, #5) + (-0.8bp, 0.8bp)$);
+}

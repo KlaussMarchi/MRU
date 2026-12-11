@@ -15,6 +15,42 @@ const LOSS     = 0.01    // FRAÇÃO DE PACOTES PERDIDOS QUE MERECE AVISO
 const SLOW     = 0.7     // FRAÇÃO DA TAXA CONFIGURADA ABAIXO DA QUAL O STREAM ESTÁ ATRASADO
 const LEGACY   = [1, 0, 9]    // O PRIMEIRO FIRMWARE COM $diagnostics!
 const SETTLE   = 4000    // ms DEPOIS DE SINCRONIZAR ATÉ A FALTA DE STREAM QUERER DIZER ALGUMA COISA
+const BUNDLED  = '3.4.'  // A VERSÃO DO DRIVER CH340 QUE O APP INSTALA, A DE 2014 (driver.rs); AS MAIS NOVAS VÊM DO WINDOWS UPDATE
+const DENIED   = /permission|acesso negado|access is denied/i
+const BUSY     = /busy|ocupad|in use/i
+const CLOSE    = 'Feche o IMU GUI, a IDE do Arduino, um monitor serial ou outra janela do MRU Monitor que esteja com ela.'
+
+// O DRIVER DE CADA chip DO driver.rs NO WINDOWS: O USB NATIVO JÁ VEM, FTDI E CP210x PELO INSTALADOR EM src-tauri/apps, O CH340 O APP INSTALA SOZINHO
+export const DRIVERS = {
+    'ESP32-S3': {label: 'USB nativo do MRU', hint: 'o cabo USB-C direto no MRU: o driver já vem no Windows 10 e 11', builtin: true, steps: ['Use o Windows 10 ou 11: neles a porta do USB nativo aparece sozinha', 'Use um cabo USB de dados, não só de carga']},
+    FTDI: {label: 'FTDI', hint: 'o conversor USB–RS232/RS422 que vem com o Kernel-120', app: 'Drivers/FTDI/CDM2123620_Setup.exe', steps: ['O Windows pede permissão de administrador: clique em Sim', 'No instalador da FTDI, clique em Extract, depois em Avançar, aceite a licença e clique em Concluir', 'Tire e ponha o cabo USB do conversor']},
+    CP210x: {label: 'CP210x · Silicon Labs', hint: 'placas ESP32 com CP2102, como a da plataforma', app: 'Drivers/CP210x/CP210xVCPInstaller_x64.exe', steps: ['O Windows pede permissão de administrador: clique em Sim', 'No instalador da Silicon Labs, clique em Avançar e depois em Concluir', 'Tire e ponha o cabo USB da placa']},
+    CH340: {label: 'CH340 · WCH', hint: 'placas ESP32 e conversores baratos com CH340: põe o de 2014, que funciona com todos os lotes', bundled: true, steps: ['O Windows pede permissão de administrador: clique em Sim (é a única janela)', 'O app instala o driver de 2014, tira as versões 3.8 e mais novas que o Windows Update pôs e desliga a troca automática de drivers pelo Windows Update', 'Se a porta não aparecer em segundos, tire e ponha o cabo USB']}
+}
+
+
+// O CH340 COM O DRIVER QUE O WINDOWS UPDATE PÕE SOZINHO (3.8 OU MAIS NOVO): ALGUNS LOTES MOSTRAM A PORTA, MAS ELA NÃO ABRE
+export function fromWindowsUpdate(bridge){
+    return bridge.chip == 'CH340' && bridge.ready && Boolean(bridge.version) && !bridge.version.startsWith(BUNDLED)
+}
+
+
+// O QUE UMA PORTA MOSTROU NA BUSCA, NUMA FRASE
+export function describeProbe(probe, role = 'mru'){
+    if(probe.error)
+        return `não abriu: ${probe.error}`
+
+    if(probe.kind && probe.kind != role)
+        return probe.kind == 'table' ? 'é a plataforma de referência' : 'é o MRU'
+
+    if(probe.kind)
+        return `${role == 'table' ? 'plataforma' : 'MRU'} a ${probe.baud} bps`
+
+    if(probe.bytes > 0)
+        return role == 'table' ? 'chegam bytes, mas ilegíveis a 460800 bps' : 'chegam bytes, mas ilegíveis em todos os bauds'
+
+    return role == 'table' ? 'muda: não respondeu ao ACK a 460800 bps' : 'muda: não respondeu ao ACK em nenhum baud'
+}
 
 
 function getRecent(series, key){
@@ -48,20 +84,51 @@ function checkData(series, layout){
 }
 
 
-function checkPort(link, stat, trend, ports){
-    if(link.state == 'error' && !ports.length)
-        return [{key: 'no-port', level: 'error', title: 'Nenhuma porta serial encontrada', detail: 'O computador não enxerga nenhum cabo: confira o USB e o driver do conversor (CH340, FTDI, CP210x). Sem hardware, ligue a simulação em Ajustes.', action: 'search'}]
+// DRIVER, CH340 DO WINDOWS UPDATE, PERMISSÃO E PORTA OCUPADA SEMPRE SÃO NOTÍCIA; NENHUMA PORTA OU RESPOSTA SÓ NA BUSCA PEDIDA (NA AUTOMÁTICA É O MRU DESLIGADO)
+function checkScan(link, bridges, os){
+    const scan    = link.scan
+    const asked   = link.state == 'error'
+    const missing = bridges.filter(bridge => !bridge.ready)
+    const failed  = scan?.probes.filter(probe => probe.error) ?? []
+    const swapped = bridges.find(bridge => fromWindowsUpdate(bridge) && failed.some(probe => probe.port == bridge.port))
+    const denied  = failed.filter(probe => os != 'windows' && DENIED.test(probe.error))
+    const busy    = failed.filter(probe => BUSY.test(probe.error) || (os == 'windows' && DENIED.test(probe.error)))
+    const names   = list => list.map(probe => probe.port.split(/[\\/]/).pop()).join(', ')
 
-    if(link.state == 'error')
-        return [{key: 'no-mru', level: 'error', title: 'Nenhum MRU respondeu', detail: `${ports.length} porta(s) testada(s) em todos os bauds. Confira a alimentação do MRU, o cabo e se o conversor é o certo (RS232 ou RS422).`, action: 'search'}]
+    if(missing.length)
+        return [{key: 'driver', level: 'error', title: `Falta o driver ${DRIVERS[missing[0].chip]?.label ?? missing[0].chip} neste computador`, detail: `O Windows vê ${missing.map(bridge => bridge.name).join(', ')}, mas sem o driver ele não vira porta COM e o MRU não aparece. Instale pela tela Aplicativos e tire e ponha o cabo.`, action: 'driver'}]
 
+    if(swapped)
+        return [{key: 'repair', level: 'error', title: 'O Windows trocou o driver do CH340', detail: `${swapped.port} está com o driver ${swapped.version} do Windows Update, que alguns lotes do CH340 recusam: a porta aparece, mas não abre. Consertar põe o de 2014 e desliga a troca automática.`, action: 'repair'}]
+
+    if(denied.length)
+        return [{key: 'permission', level: 'error', title: `Sem permissão para abrir ${names(denied)}`, detail: 'No Linux: sudo usermod -aG dialout "$USER" e entre de novo na sessão.'}]
+
+    if(busy.length)
+        return [{key: 'busy', level: asked ? 'error' : 'warn', title: `${names(busy)} em uso por outro programa`, detail: `O app não consegue procurar o MRU nela. ${CLOSE}`, action: 'search'}]
+
+    if(asked && !scan && link.message)
+        return [{key: 'connect', level: 'error', title: 'Não deu para conectar', detail: link.message, action: 'search'}]
+
+    if(!asked || !scan)
+        return []
+
+    if(!scan.probes.length)
+        return [{key: 'no-port', level: 'error', title: 'Nenhuma porta serial encontrada', detail: os == 'windows' ? 'O Windows não mostra nenhuma porta COM livre: confira o cabo USB e, na tela Aplicativos, o driver do conversor. Sem hardware, ligue a simulação em Ajustes.' : 'O computador não enxerga nenhum cabo: confira o USB (de dados, não só de carga). Sem hardware, ligue a simulação em Ajustes.', action: os == 'windows' ? 'apps' : 'search'}]
+
+    const ports = scan.probes.map(probe => ({name: probe.label || probe.port, text: describeProbe(probe)}))
+    return [{key: 'no-mru', level: 'error', title: 'Nenhum MRU respondeu', detail: `${ports.length == 1 ? `${names(scan.probes)} ${ports[0].text}` : `${ports.length} portas testadas em todos os bauds`}. Confira a alimentação do MRU, o cabo e se o conversor é o certo (RS232 ou RS422).`, action: 'search', ports}]
+}
+
+
+function checkPort(link, stat, trend, os){
     const error = stat?.error
 
-    if(error && /permission|acesso negado|access is denied/i.test(error))
+    if(error && os != 'windows' && DENIED.test(error))
         return [{key: 'permission', level: 'error', title: 'Sem permissão para abrir a porta', detail: 'No Linux: sudo usermod -aG dialout "$USER" e entre de novo na sessão.'}]
 
-    if(error && /busy|ocupad|in use/i.test(error))
-        return [{key: 'busy', level: 'error', title: 'A porta está em uso por outro programa', detail: 'Feche a IDE do Arduino, o monitor serial ou outra janela que esteja com ela aberta.'}]
+    if(error && (BUSY.test(error) || DENIED.test(error)))
+        return [{key: 'busy', level: 'error', title: 'A porta está em uso por outro programa', detail: CLOSE}]
 
     if(error)
         return [{key: 'port-down', level: 'error', title: 'A porta caiu', detail: `${error}. O app tenta reabrir sozinho; confira o cabo.`}]
@@ -153,12 +220,15 @@ function checkStream(link, stat, trend, health){
 }
 
 
-// O PORQUÊ DE O MRU NÃO ESTAR ENVIANDO, OU ENVIANDO MAL, NA ORDEM EM QUE SE DIAGNOSTICA: PORTA, MRU, KERNEL, STREAM E DADOS
-export function getIssues({link, stat, table, tableStat, health, trend, ports, series}){
+// O PORQUÊ DE O MRU NÃO ESTAR ENVIANDO, OU ENVIANDO MAL, NA ORDEM EM QUE SE DIAGNOSTICA: DRIVER, PORTA, MRU, KERNEL, STREAM E DADOS
+export function getIssues({link, stat, table, tableStat, health, trend, series, bridges = [], os}){
     if(['off', 'searching', 'syncing', 'rebooting'].includes(link.state))
         return []
 
-    const issues = [...checkPort(link, stat, trend, ports)]
+    if(['waiting', 'error'].includes(link.state))
+        return checkScan(link, bridges, os)
+
+    const issues = [...checkPort(link, stat, trend, os)]
 
     const recording = stat?.recording_error ?? tableStat?.recording_error
     if(recording)
@@ -174,8 +244,11 @@ export function getIssues({link, stat, table, tableStat, health, trend, ports, s
             issues.push({key: 'old-firmware', level: 'info', title: `O firmware ${link.firmware ?? 'em uso'} não tem diagnóstico completo`, detail: 'Só o que chega pela porta dá para analisar: sem saber do Kernel nem do motivo dos reinícios. Atualize para a v1.0.9 ou mais nova.', action: 'firmware'})
     }
 
-    if(table?.state == 'open' && tableStat && !tableStat.rate && Date.now() / 1000 - tableStat.opened > 15)
-        issues.push({key: 'table-silent', level: 'warn', title: 'A plataforma está aberta, mas não transmite', detail: 'Mais de 15 s sem dados: o homing não terminou ou o cabo soltou.'})
+    if(['open', 'synced'].includes(table?.state) && tableStat && !tableStat.rate && Date.now() / 1000 - tableStat.opened > 15)
+        issues.push({key: 'table-silent', level: 'warn', title: 'A plataforma está aberta, mas não transmite', detail: 'Mais de 15 s sem dados: o $stream_start! não chegou ou o cabo soltou. Clique em Sincronizar na barra da plataforma.'})
+
+    if(table?.status?.stage == 'fault')
+        issues.push({key: 'table-fault', level: 'error', title: 'A plataforma parou em falha', detail: 'Um fim de curso foi acionado fora do homing: a mesa passou do curso ou o cabo do sensor rompeu. Confira e envie $home! pelo terminal da plataforma.'})
 
     return issues.sort((a, b) => LEVELS[a.level] - LEVELS[b.level])
 }

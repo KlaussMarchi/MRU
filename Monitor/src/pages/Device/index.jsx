@@ -45,7 +45,7 @@ export default function DevicePage(){
     const {stats} = useLive()
     const link   = links.mru
     const synced = link.state == 'synced'
-    const active = !['off', 'error'].includes(link.state)
+    const active = !['off', 'error', 'waiting'].includes(link.state)
     const status = link.status
     const [json, setJson] = useState(null)
     const [confirmation, ask] = useConfirm()

@@ -1,0 +1,45 @@
+% À ESQUERDA O ATRASO DE CHEGADA DO MRU COM O PISO DE CADA JANELA E A RETA; À DIREITA A DERIVA ENTRE MRU E MESA SEM E COM A RETA
+\begin{tikzpicture}[x=1bp, y=1bp, line cap=round, line join=round]
+    \useasboundingbox (0, 0) rectangle (515.78, -166);
+    \pgfmathsetseed{11}
+
+    % ATRASO DE CHEGADA
+    \node[texto] at (0, 0) {\painel{Atraso de chegada, um aparelho}};
+    \fill[zebra, rounded corners=4bp] (0, -18) rectangle (250, -166);
+    \begin{scope}[shift={(34, -136)}]
+        \foreach \w in {0, ..., 29} {
+            \pgfmathsetmacro\stall{\w == 15 ? 2.6 : 0}
+            \foreach \k in {0, ..., 5} {
+                \pgfmathsetmacro\t{10*\w + 1.6*\k + 0.6}
+                \pgfmathsetmacro\d{7 - 0.018*\t + 0.15 + 2.6*rnd^4 + \stall}
+                \fill[muted!55] (0.68*\t, 10*\d) circle (0.8bp);
+            }
+            \pgfmathsetmacro\c{10*\w + 5}
+            \pgfmathsetmacro\f{7 - 0.018*\c + 0.08 + \stall}
+            \ifnum\w=15 \draw[amber, line width=0.9bp, fill=white] (0.68*\c, 10*\f) circle (2.2bp); \else \fill[purple] (0.68*\c, 10*\f) circle (1.9bp); \fi
+        }
+        \draw[deep, line width=1.2bp] (0, 70) -- (204, 16);
+        \draw[line, line width=0.75bp] (0, 0) -- (206, 0) (0, 0) -- (0, 108);
+        \node[inner sep=0, anchor=base] at (0, -10) {\rot{0}};
+        \node[inner sep=0, anchor=base] at (204, -10) {\rot{5 min}};
+        \node[inner sep=0, anchor=base west] at (6, 103) {\rot{\cod{host − time}}};
+        \node[inner sep=0, anchor=base west] at (110, 108) {\caixa{98bp}{\rot{\textcolor{amber}{PC atrasou:} janela fora da reta}}};
+        \draw[amber, line width=0.6bp] (105, 72) -- (128, 102);
+        \node[inner sep=0, anchor=base west] at (8, 22) {\caixa{110bp}{\rot{\textcolor{purple}{●} quantil de 1\% por janela de 10 s\\\textcolor{deep}{—} reta: correção do relógio}}};
+    \end{scope}
+
+    % DERIVA ENTRE OS DOIS
+    \node[texto] at (266, 0) {\painel{Atraso MRU × mesa}};
+    \fill[zebra, rounded corners=4bp] (266, -18) rectangle (515.78, -166);
+    \begin{scope}[shift={(300, -136)}]
+        \draw[line, line width=0.75bp] (0, 0) -- (206, 0) (0, 0) -- (0, 108);
+        \draw[muted, line width=1.1bp, dash pattern=on 4bp off 2.5bp] (0, 6) -- (204, 6 + 6.7*13.4);
+        \draw[purple, line width=1.5bp] (0, 6) -- (204, 6);
+        \node[inner sep=0, anchor=base] at (0, -10) {\rot{0}};
+        \node[inner sep=0, anchor=base] at (204, -10) {\rot{5 min 35 s}};
+        \node[inner sep=0, anchor=base west] at (4, 100) {\rot{variação, ms}};
+        \node[inner sep=0, anchor=base west] at (14, 84) {\caixa{82bp}{\rot{só pelos relógios das placas: \textbf{13 ms}}}};
+        \node[inner sep=0, anchor=base east] at (200, 14) {\rot{\textcolor{purple}{com a reta: < 0,1 ms}}};
+        \node[inner sep=0, anchor=base west] at (130, 52) {\caixa{80bp}{\rot{MRU a +18 ppm e mesa a −22 ppm, gravação completa no simulador do MRU Monitor}}};
+    \end{scope}
+\end{tikzpicture}

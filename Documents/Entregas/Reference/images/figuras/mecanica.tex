@@ -1,0 +1,77 @@
+% VISTA DE CIMA DO CARDÃ (PITCH NO QUADRO EXTERNO, ROLL NO INTERNO) E UM EIXO EM CORTE: MOTOR, CORREIA, MANCAL, QUADRO, ACOPLAMENTO E ENCODER
+\begin{tikzpicture}[x=1bp, y=1bp, line cap=round, line join=round]
+    \useasboundingbox (0, 0) rectangle (515.78, -228);
+
+    % VISTA DE CIMA
+    \node[texto] at (0, 0) {\painel{Vista de cima}};
+    \fill[zebra, rounded corners=4bp] (0, -24) rectangle (250, -222);
+    \tikzset{nome/.style={inner sep=1bp, fill=zebra}}
+    \draw[line, line width=5bp] (40, -46) -- (40, -194) (210, -46) -- (210, -194);
+    \draw[pitch, line width=0.9bp, dash pattern=on 4bp off 2.5bp] (26, -120) -- (224, -120);
+    \draw[roll, line width=0.9bp, dash pattern=on 4bp off 2.5bp] (125, -34) -- (125, -206);
+    \draw[metal, line width=7bp] (64, -54) rectangle (186, -186);
+    \draw[metal, line width=6bp] (92, -84) rectangle (158, -156);
+    \fill[ink!85] (102, -94) rectangle (148, -146);
+    \fill[black!70] (125, -120) circle (14bp);
+    \fill[black!45] (125, -120) circle (8bp);
+    \draw[white, line width=1.1bp, -{Latex[length=4bp]}] (119, -120) -- (137, -120);
+    \node[inner sep=0, anchor=base] at (125, -142) {\tipo{6}{7}\bfseries\color{white}MRU · X};
+    \fill[ink!60] (35, -113) rectangle (45, -127) (205, -113) rectangle (215, -127);
+    \fill[ink!60] (118, -49) rectangle (132, -59) (118, -181) rectangle (132, -191);
+    \fill[ink!80, rounded corners=1.5bp] (12, -96) rectangle (30, -112);
+    \draw[ink!80, line width=1.4bp] (30, -108) -- (37, -116);
+    \fill[purple, rounded corners=2bp] (215, -112) rectangle (227, -128);
+    \fill[ink!80, rounded corners=1.5bp] (140, -32) rectangle (156, -48);
+    \draw[ink!80, line width=1.4bp] (140, -44) -- (131, -51);
+    \fill[purple, rounded corners=2bp] (117, -191) rectangle (133, -203);
+    \fill[amber] (48, -127) rectangle (55, -134) (98, -62) rectangle (105, -69);
+    \node[inner sep=0, anchor=base west] at (8, -38) {\rot{PROA \color{ink}{\setas↑}}};
+    \node[nome, anchor=base west] at (44, -116) {\rotb{\color{pitch}pitch}};
+    \node[nome, anchor=base east] at (121, -42) {\rotb{\color{roll}roll}};
+    \node[inner sep=0, anchor=south] at (21, -90) {\caixa{30bp}{\centering\rot{motor}}};
+    \node[nome, anchor=south] at (221, -94) {\caixa{38bp}{\centering\rot{encoder}}};
+    \node[inner sep=0, anchor=base west] at (160, -43) {\rot{motor}};
+    \node[inner sep=0, anchor=base west] at (137, -201) {\rot{encoder}};
+    \node[inner sep=0, anchor=base east] at (242, -216) {\rot{BORESTE \color{ink}{\setas→}}};
+    \fill[purple] (8, -213) rectangle (14, -219);
+    \node[inner sep=0, anchor=base west] at (17, -219) {\rot{encoder}};
+    \fill[ink!80] (52, -213) rectangle (58, -219);
+    \node[inner sep=0, anchor=base west] at (61, -219) {\rot{motor}};
+    \fill[amber] (86, -213) rectangle (92, -219);
+    \node[inner sep=0, anchor=base west] at (95, -219) {\rot{fim de curso}};
+
+    % UM EIXO EM CORTE
+    \node[texto] at (268, 0) {\painel{Um eixo, em corte}};
+    \fill[zebra, rounded corners=4bp] (268, -24) rectangle (515.78, -222);
+    % MOTOR DE PASSO, POLIA PEQUENA, CORREIA E POLIA GRANDE NO EIXO
+    \fill[ink!80, rounded corners=2bp] (280, -150) rectangle (318, -188);
+    \fill[ink!55] (318, -162) rectangle (326, -176);
+    \fill[ink!65] (326, -158) rectangle (334, -180);
+    \fill[ink!65] (322, -84) rectangle (338, -134);
+    \draw[ink, line width=1bp] (330, -158) -- (330, -134) (334, -158) -- (338, -134) (326, -158) -- (322, -134);
+    % EIXO, MANCAIS E QUADRO
+    \fill[black!35] (338, -105) rectangle (478, -113);
+    \fill[ink!60] (350, -92) rectangle (362, -126);
+    \fill[ink!60] (440, -92) rectangle (452, -126);
+    \draw[line, line width=4bp] (356, -126) -- (356, -150) (446, -126) -- (446, -150);
+    \fill[line] (344, -150) rectangle (458, -156);
+    \fill[metal] (378, -40) rectangle (424, -105);
+    \fill[metal] (378, -113) rectangle (424, -122);
+    % CAME E FIM DE CURSO
+    \fill[ink!45] (400, -113) -- (410, -113) -- (416, -132) -- (394, -132) -- cycle;
+    \fill[amber] (398, -140) rectangle (412, -150);
+    % ACOPLAMENTO E ENCODER COM O DISCO E OS DOIS LEITORES
+    \draw[ink!70, line width=1bp] (478, -103) -- (484, -115) -- (488, -103) -- (492, -115);
+    \fill[purple, rounded corners=2.5bp] (492, -86) rectangle (510, -132);
+    \fill[white] (499, -92) rectangle (503, -126);
+    \foreach \y in {-94, -98, ..., -126} \fill[purple] (499, \y) rectangle (503, \y - 1.6);
+    % RÓTULOS
+    \node[inner sep=0, anchor=north] at (299, -192) {\caixa{56bp}{\centering\rot{motor de passo}}};
+    \node[inner sep=0, anchor=east] at (318, -110) {\caixa{44bp}{\raggedleft\rot{correia\\e polia}}};
+    \node[inner sep=0, anchor=south] at (401, -36) {\rot{quadro}};
+    \node[inner sep=0, anchor=north] at (356, -160) {\rot{mancal}};
+    \node[inner sep=0, anchor=north] at (446, -160) {\rot{mancal}};
+    \node[inner sep=0, anchor=north] at (405, -176) {\caixa{80bp}{\centering\rot{came e fim de curso NF nos dois extremos}}};
+    \node[inner sep=0, anchor=south] at (485, -82) {\caixa{56bp}{\centering\rot{encoder no eixo, 1:1}}};
+    \node[inner sep=0, anchor=north] at (490, -138) {\caixa{56bp}{\centering\rot{disco de 5000 fendas · A e B}}};
+\end{tikzpicture}

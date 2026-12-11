@@ -15,6 +15,8 @@ FORMAT    = ['time', 'pitch', 'roll', 'yaw']
 GAP       = 0.5            # s SEM PACOTE: OUTRO TRECHO DO RELÓGIO
 CHUNK     = 200_000        # LINHAS POR BLOCO NA GRAVAÇÃO DE DADOS: O PICO DE MEMÓRIA NÃO CRESCE COM A DURAÇÃO
 DIGITS    = 6              # CASAS DO time NOS CSV: O host DO DIÁRIO É EM µs
+WINDOW    = 10.0           # s DO RELÓGIO DO APARELHO POR PONTO DA RETA DE DERIVA
+SLACK     = 0.002          # s ACIMA DA RETA: A JANELA EM QUE O PC ATRASOU A LEITURA INTEIRA SAI DO AJUSTE
 
 
 def send(event, **data):
@@ -27,7 +29,30 @@ def tidy(frame):
     return frame.drop(columns='layout') if frame.layout.nunique() == 1 else frame
 
 
-# O DIÁRIO NO RELÓGIO DO PC: O DO APARELHO DESLOCADO PELO MENOR ATRASO DE CHEGADA, UM DESLOCAMENTO POR REINÍCIO
+# O RELÓGIO DO APARELHO LEVADO AO DO PC, POR TRECHO (O time VOLTANDO É UM REINÍCIO): O MENOR ATRASO DE CHEGADA EM CADA JANELA E UMA RETA
+# POR ELES, QUE SEGUE A DERIVA DO CRISTAL DE CADA PLACA (30 ppm SÃO 10 ms EM 5 min); COM MENOS DE TRÊS JANELAS, UM DESLOCAMENTO SÓ
+def synchronize(host, time):
+    delay   = host - time
+    segment = (time.diff() < 0).cumsum()
+    offset  = pd.Series(np.nan, index=time.index)
+
+    for rows in time.groupby(segment).groups.values():
+        window = time[rows] // WINDOW
+        floor  = delay[rows].groupby(window).quantile(0.01)
+        center = time[rows].groupby(window).median()
+        fit    = [0.0, delay[rows].quantile(0.01)]
+
+        if len(floor) >= 3:
+            fit  = np.polyfit(center, floor, 1)
+            keep = floor - np.polyval(fit, center) < SLACK
+            fit  = np.polyfit(center[keep], floor[keep], min(1, keep.sum() - 1))    # UMA JANELA LIMPA SÓ DÁ O DESLOCAMENTO
+
+        offset[rows] = np.polyval(fit, time[rows])
+
+    return (time + offset).fillna(host)
+
+
+# O DIÁRIO NO RELÓGIO DO PC
 def load(path):
     frame = pd.read_csv(path).dropna(axis=1, how='all')
 
@@ -37,9 +62,7 @@ def load(path):
     if 'time' not in frame:
         return frame.rename(columns={'host': 'time'})
 
-    segment       = (frame.time.diff() < 0).cumsum()
-    offset        = (frame.host - frame.time).groupby(segment).transform(lambda part: part.quantile(0.01))
-    frame['time'] = (frame.time + offset).fillna(frame.host)
+    frame['time'] = synchronize(frame.host, frame.time)
     return frame.drop(columns='host')
 
 
@@ -62,12 +85,7 @@ def stream(path, output):
 
     host, time = pd.Series(np.concatenate(host)), pd.Series(np.concatenate(time))
 
-    if filled['time']:
-        segment = (time.diff() < 0).cumsum()
-        offset  = (host - time).groupby(segment).transform(lambda part: part.quantile(0.01))
-        fixed   = (time + offset).fillna(host)
-    else:
-        fixed = host
+    fixed = synchronize(host, time) if filled['time'] else host
 
     fixed   = (fixed - fixed.min()).round(DIGITS).to_numpy()
     columns = [column for column in filled if filled[column] and not (column == 'layout' and len(layouts) == 1)]
@@ -126,7 +144,7 @@ def merge(target, reference, debug=False):
     near = data[angles].notna()
 
     if not debug:
-        data[angles] = np.c_[[make_smoothing_spline(reference.time, reference[angle])(data.time) for angle in angles]].T    # O Format E O 4 - Heave DERIVAM DUAS VEZES: PACOTE A 10 Hz EM DEGRAUS DE 0,025° VIRARIA PICO
+        data[angles] = np.c_[[make_smoothing_spline(reference.time, reference[angle])(data.time) for angle in angles]].T    # O Format E O 4 - Heave DERIVAM DUAS VEZES: OS DEGRAUS DE 0,018° DO ENCODER VIRARIAM PICO
         data['ref_yaw'] = 0.0    # A MESA SÓ TEM OS EIXOS DE ROLAGEM E ARFAGEM
 
     data[angles] = data[angles].where(near).bfill().ffill()    # ANTES DO PRIMEIRO PACOTE A MESA ESTÁ PARADA NA POSIÇÃO INICIAL
@@ -180,7 +198,7 @@ if debug and data is not None:
     warnings.append('referência em debug: os ângulos do próprio MRU filtrados fazem o papel da plataforma; a calibração e o relatório saem marcados e não valem como certificado')
 
 info = {
-    'description': 'mru.csv = o que o MRU transmitiu, nas colunas do stream, com time em s desde o início' if monitoring else 'target = MRU em teste, reference = plataforma de referência (Table)',
+    'description': 'mru.csv = o que o MRU transmitiu, nas colunas do stream, com time em s desde o início' if monitoring else 'target = MRU em teste, reference = plataforma de referência (Reference, encoders)',
     'created': datetime.datetime.now().isoformat(timespec='seconds'),
     'samples': saved,
     'calibration': data is not None,
