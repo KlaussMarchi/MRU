@@ -9,7 +9,7 @@ const HOLD    = 700    // ms QUE O PROBLEMA PRECISA DURAR PARA A FAIXA MUDAR OU 
 const ACTIONS = {search: 'Procurar de novo', sync: 'Tentar de novo', restart: 'Reiniciar MRU', stream: 'Iniciar stream', firmware: 'Atualizar firmware', driver: 'Instalar o driver', repair: 'Consertar o driver', apps: 'Ver os drivers'}
 
 
-// O PROBLEMA MAIS GRAVE NUMA LINHA, EM TODAS AS TELAS, COM O QUE DÁ PARA FAZER; O RESTO FICA NOS DETALHES. ALTURA FIXA, ENTRA E SAI DESLIZANDO
+// O PROBLEMA MAIS GRAVE NUMA LINHA SOBRE O TÍTULO DA TELA, COM O QUE DÁ PARA FAZER; O RESTO FICA NOS DETALHES. APARECE E SOME SEM MEXER EM NADA DA TELA
 export default function HealthBanner(){
     const issues   = useIssues()
     const navigate = useNavigate()

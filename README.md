@@ -245,10 +245,11 @@ A aquisição força **SCALE + LIST + início automático**, até 200 Hz, ignora
 frequência e protocolo salvos. O destino inicial é RS232; `$stream_start!`
 pela porta escolhida seleciona onde os dados vão sair.
 
-No **MRU Monitor**, abra **Aquisição**, escolha **Calibração** em *Preparar o MRU* e clique em
-**Aplicar**: o app manda `kernel_mode=0` e `device_mode=1` por `CS:`, reinicia o MRU uma vez, reabre a porta
-em 460800 (RS232/RS422) e sincroniza pelo ACK. Na barra **Plataforma de referência**, conecte a plataforma
-(460800): o app a reconhece pelo `$status!`, manda `$stream_start!` e espera o homing. Inicie a gravação: no mesmo
+No **MRU Monitor**, abra **Aquisição**, deixe **Ensaio de calibração** e, no quadro **1 MRU**, clique em
+**Pôr no modo calibração**: o app manda `kernel_mode=0` e `device_mode=1` por `CS:`, reinicia o MRU uma vez, reabre a porta
+em 460800 (RS232/RS422) e sincroniza pelo ACK. No quadro **2 Plataforma de referência**, conecte a plataforma
+(460800): o app a reconhece pelo `$status!`, manda `$stream_start!` e espera o homing. Com os dois quadros verdes, clique em
+**Gravar ensaio de calibração**: no mesmo
 instante o app manda `$motion_start!` e a plataforma fica 20 s parada (o trecho `static`), depois alterna **100 s de
 pitch, 100 s de roll e 100 s de repouso** em ciclo, com amplitude de 15° e frequência de 0,3 Hz, medidos pelos
 encoders; parar a gravação manda `$motion_stop!`. Grave pelo menos **320 s**, pare e salve: a sessão vai para `Monitor/Data/Sessions/<data_hora>/`

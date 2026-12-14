@@ -202,3 +202,8 @@
     font-size: .74rem;
     color: var(--faint);
 }
+
+.LoginNote.bad {
+    color: var(--red);
+    font-weight: 600;
+}

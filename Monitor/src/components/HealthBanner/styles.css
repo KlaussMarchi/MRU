@@ -1,21 +1,21 @@
 .BannerSlot {
-    display: grid;
-    grid-template-rows: 0fr;
-    margin-bottom: calc(-1 * var(--gap));
+    position: absolute;
+    inset: -.2rem 0;
+    z-index: 3;
     opacity: 0;
-    flex-shrink: 0;
-    transition: grid-template-rows .22s ease, margin-bottom .22s ease, opacity .18s ease;
+    transform: translateY(-.3rem);
+    pointer-events: none;
+    transition: opacity .18s ease, transform .22s ease;
 }
 
 .BannerSlot.open {
-    grid-template-rows: 1fr;
-    margin-bottom: 0;
     opacity: 1;
+    transform: none;
+    pointer-events: auto;
 }
 
 .BannerSlot > div {
-    min-height: 0;
-    overflow: hidden;
+    height: 100%;
 }
 
 .HealthBanner {
@@ -23,7 +23,7 @@
     align-items: center;
     gap: .6rem;
     min-width: 0;
-    height: 2.6rem;    /* A MESMA COM OU SEM BOTÃO: TROCAR DE PROBLEMA NÃO MEXE NA TELA */
+    height: 100%;    /* A ALTURA DO TÍTULO: TROCAR DE PROBLEMA OU ABRIR E FECHAR A FAIXA NÃO MEXE NA TELA */
     padding: 0 .7rem;
     border-radius: 12px;
     border: 1px solid transparent;

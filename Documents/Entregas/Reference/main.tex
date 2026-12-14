@@ -103,7 +103,7 @@
         Curso & ±40° comandados e fins de curso nos dois extremos \\
         Carga & Measure MRU em pé, no centro do quadro interno \\
         \grupo{Medição} & \\
-        Sensor & Encoder incremental no eixo, 1:1 \\
+        Encoder & Incremental, 1:1 por acoplamento elástico \\
         Pulsos & 5000 por volta, canais A e B em quadratura \\
         Decodificação & ×4: 20 000 contagens por volta \\
         Resolução & \textbf{0,018°} por contagem \\
@@ -129,7 +129,7 @@
 }
 \bloco{13.5bp}\begin{nota}\textbf{O ângulo de referência é o do encoder.} O motor de passo é comandado em malha aberta: se perder passo, a correia escorregar ou a redução tiver folga, o encoder mostra o ângulo real. O firmware compara os dois a cada \cod{\$check\_sensor!} e acusa o eixo que não seguiu o comando.\end{nota}
 \bloco{20bp}\secao[10.5bp]{4}{Mecânica}
-\desenho[2bp]{mecanica}{6bp}{\legenda{Figura 1 –} Vista de cima do cardã e um eixo em corte. O quadro externo gira no eixo de pitch, apoiado na base. O interno gira no eixo de roll, apoiado no externo. Cada eixo tem motor, polia, mancais, came com dois fins de curso e o encoder no próprio eixo.}
+\desenho[2bp]{mecanica}{6bp}{\legenda{Figura 1 –} Vista de cima do cardã e um eixo em corte. O quadro externo gira no eixo de pitch, apoiado na base. O interno gira no eixo de roll, apoiado no externo. Cada eixo tem motor, polia, mancais, came com dois fins de curso e o encoder ligado à ponta do eixo, rebaixada de Ø25 para Ø14, por um acoplamento elástico que impede que um desalinhamento force o eixo do encoder.}
 \newpage
 
 % 3. ELETRÔNICA E ENCODER
@@ -277,7 +277,7 @@
 \colunas{246.75bp}{%
     \subtitulo{Antes de cada ensaio}
     \marca{\textbf{Correias:} tensão e dentes. Correia frouxa vira folga.}
-    \marca{\textbf{Encoders:} acoplamento firme no eixo, cabo preso.}
+    \marca{\textbf{Acoplamento:} parafusos de aperto firmes dos dois lados e estrela inteira, sem folga entre as garras. Cabo do encoder preso.}
     \marca{\textbf{Fins de curso:} acione cada um com a mão e veja o \cod{switches} do \cod{\$status!} mudar.}
     \marca{\textbf{Piso:} mesa nivelada e sem calço solto.}
     \marca{\textbf{Durante o ensaio:} ninguém encosta na mesa. Um esbarrão vira erro de calibração.}
@@ -292,7 +292,7 @@
     \textbf{O app não acha a mesa} & Cabo, driver CP210x ou outro programa na porta & Driver na tela Aplicativos e feche outros terminais. A mesa fala só a 460800 \\
     \textbf{Fica \textit{no homing}} & Fim de curso não aciona ou eixo travado & Veja o \cod{switches} do \cod{\$status!}, libere o eixo e envie \cod{\$home!} \\
     \textbf{\cod{\$FAULT:eixo!}} & Fim de curso acionado ou fio rompido & Confira o curso e o cabo do sensor e envie \cod{\$home!} \\
-    \textbf{\cod{NOT WORKING}} & Encoder solto ou motor perdendo passo & Compare \cod{angles} e \cod{motor} no \cod{\$status!} e aperte o acoplamento ou a correia \\
+    \textbf{\cod{NOT WORKING}} & Encoder solto ou motor perdendo passo & Compare \cod{angles} e \cod{motor} no \cod{\$status!} e aperte os parafusos do acoplamento ou a correia \\
     \textbf{\cod{errors} subindo} & Ruído no cabo do encoder & Afaste o cabo dos motores e ligue a malha ao GND \\
     \textbf{Sinal trocado} & Encoder montado ao contrário & Ajuste \cod{PITCH\_SIGN} ou \cod{ROLL\_SIGN} no firmware \\
     \textbf{\cod{lost} subindo} & A USB não dá conta do stream & Feche o terminal em JSON e use LIST \\

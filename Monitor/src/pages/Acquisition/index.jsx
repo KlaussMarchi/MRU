@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { open } from '@tauri-apps/plugin-dialog'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faBullseye, faCircle, faFileCsv, faStop } from '@fortawesome/free-solid-svg-icons'
+import { faBullseye, faCheck, faCircle, faFileCsv, faStop } from '@fortawesome/free-solid-svg-icons'
 import Page from '../../components/Page'
-import ConnectionBar from '../../components/ConnectionBar'
+import { ConnectControls } from '../../components/ConnectionBar'
 import LiveChart from '../../components/LiveChart'
 import QuantityPicker from '../../components/QuantityPicker'
 import AsyncButton from '../../components/AsyncButton'
@@ -15,31 +15,46 @@ import { useGlobalContext } from '../../contexts/GlobalContext'
 import { call, getBaud, getStamp, getStored, setStored, formatBytes, formatDuration, getQuantity, getColor, LAYOUTS, FREQUENCIES, STILL, VARIABLES } from '../../utils'
 import './styles.css'
 
-const MODES = [
-    {key: 'calibration', label: 'Calibração', hint: 'SCALE · LIST · 200 Hz', layout: 'scale', detail: 'Modo aquisição do firmware: SCALE em LIST a 200 Hz, RS232/RS422 a 460800. Com a referência, a gravação vira um ensaio de calibração.'},
-    {key: 'scale', label: 'Escala', hint: 'unidades físicas', streamer: 2, layout: 'scale', detail: 'Unidades físicas nos eixos do Kernel, sem a calibração do projeto.'},
-    {key: 'calibrated', label: 'Calibrado', hint: 'saída de operação', streamer: 0, layout: 'calibrated', detail: 'A cadeia calibrada do firmware: a saída de operação, para validar uma calibração ou monitorar.'},
-    {key: 'raw', label: 'Bruto', hint: 'inteiros do Kernel', streamer: 1, layout: 'raw', detail: 'Os inteiros que o Kernel envia, sem conversão.'}
+const STAGE   = 100    // s DE CADA ETAPA DO PROGRAMA DA PLATAFORMA DEPOIS DOS STILL s PARADA
+const PHASES  = ['Parada', 'Pitch', 'Roll', 'Repouso'].map((label, index) => ({label, start: index ? STILL + (index - 1) * STAGE : 0, end: STILL + index * STAGE}))
+const MINIMUM = PHASES[PHASES.length - 1].end
+
+const KINDS = [
+    {key: 'calibration', icon: faBullseye, label: 'Ensaio de calibração', hint: `MRU e plataforma · ${formatDuration(MINIMUM)}`},
+    {key: 'data', icon: faFileCsv, label: 'Registro de dados', hint: 'só o MRU, sem limite'}
 ]
 
-const PROTOCOLS = [{value: 1, label: 'LIST (recomendado)'}, {value: 0, label: 'JSON'}]
+const MODES = [
+    {key: 'calibrated', label: 'Calibrado', streamer: 0, layout: 'calibrated', detail: 'Saída de operação, com a calibração do MRU.'},
+    {key: 'scale', label: 'Escala', streamer: 2, layout: 'scale', detail: 'Unidades físicas, sem calibração.'},
+    {key: 'raw', label: 'Bruto', streamer: 1, layout: 'raw', detail: 'Inteiros do Kernel, sem conversão.'},
+    {key: 'calibration', label: 'Modo calibração', layout: 'scale', detail: 'SCALE · LIST · 200 Hz a 460800 bps.'}
+]
+
+const PROTOCOLS = [{value: 1, label: 'LIST'}, {value: 0, label: 'JSON'}]
 const WINDOWS   = [{value: 30, label: '30 s'}, {value: 60, label: '1 min'}, {value: 300, label: '5 min'}]
 const NAMES     = {table: 'plataforma', debug: 'debug (o próprio MRU)'}
-const PHASES    = [{label: 'parado', mark: '', start: 0, end: 20}, {label: 'pitch', start: 20, end: 120}, {label: 'roll', start: 120, end: 220}, {label: 'repouso', start: 220, end: 320}]    // O PROGRAMA DA PLATAFORMA DEPOIS DO $motion_start!: STILL s PARADA E AS TRÊS ETAPAS
-const MINIMUM   = PHASES[PHASES.length - 1].end
+const IDLE      = ['off', 'error', 'waiting']
+const WORKING   = ['searching', 'syncing', 'rebooting']
+const SUBTITLES = {recording: 'Pode trocar de tela: a gravação continua em segundo plano', pending: 'Gravação encerrada: confira os números e salve a sessão', saving: 'Salvando a sessão', saved: 'Sessão salva'}
 
+
+// O FIM DA GRAVAÇÃO DIZ SE O ENSAIO SERVE: PAROU NOS s PARADOS OU ANTES DE FECHAR O CICLO DA PLATAFORMA
+function getEnding(info){
+    return info.released == null || info.elapsed == null || info.elapsed >= MINIMUM ? [] :
+           info.elapsed < info.released ? [`a gravação terminou nos ${STILL} s parados: a plataforma não chegou a se mover`] :
+                                          [`a gravação parou em ${formatDuration(info.elapsed)}, antes do fim do ciclo de ${formatDuration(MINIMUM)}`]
+}
 
 // UMA GRAVAÇÃO NÃO SALVA VOLTA COMO PENDENTE: O recording.json DIZ COMO PAROU; SEM ELE O APP OU O PC CAIU E O DIÁRIO VAI ATÉ O ÚLTIMO SEGUNDO GRAVADO
 function getRecovered(item){
     const meta    = item.meta ?? {mode: 'desconhecido', reference: null}
     const started = item.recording?.started ?? (meta.started ? Date.parse(meta.started) / 1000 : null)
     const info    = item.recording ?? {folder: item.path, started, elapsed: item.modified && started ? item.modified - started : null, rows: {}, released: meta.released ?? null}
-    const still   = info.released != null && info.elapsed != null && info.elapsed < info.released ? [`a gravação terminou nos ${STILL} s parados: a plataforma não chegou a se mover`] : []
-    const how     = !item.recording ? ['a gravação foi interrompida (o app fechou ou o PC desligou): os dados vão até o último segundo gravado'] : item.recording.limit && item.recording.elapsed >= item.recording.limit ? [`parou sozinha pela duração programada (${formatDuration(item.recording.limit)})`] : []
+    const how     = !item.recording ? ['a gravação foi interrompida (o app fechou ou o PC desligou): os dados vão até o último segundo gravado'] : item.recording.limit && item.recording.elapsed >= item.recording.limit ? [`parou sozinha pela duração programada (${formatSpan(item.recording.limit)})`] : []
     const error   = item.recording?.error ? [item.recording.error] : []
-    return {journal: item.path, info, meta: {...meta, duration: Math.round(info.elapsed ?? 0), warnings: [...new Set([...(meta.warnings ?? []), ...still, ...how, ...error])]}}    // O meta.json DE UMA TENTATIVA DE SALVAR QUE FALHOU JÁ TRAZ OS AVISOS
+    return {journal: item.path, info, meta: {...meta, duration: Math.round(info.elapsed ?? 0), warnings: [...new Set([...(meta.warnings ?? []), ...getEnding(info), ...how, ...error])]}}    // O meta.json DE UMA TENTATIVA DE SALVAR QUE FALHOU JÁ TRAZ OS AVISOS
 }
-
 
 // O QUE MANDAR AO MRU PARA ENTRAR NO MODO; NO CONVERSOR O BAUD ACOMPANHA A TAXA DO STREAM
 function getChanges(mode, frequency, protocol, link){
@@ -50,71 +65,135 @@ function getChanges(mode, frequency, protocol, link){
     return link.kind == 'converter' ? {...changes, baudrate: Math.max(getBaud(protocol, frequency), 115200)} : changes
 }
 
+function getPort(link){
+    return `${link.simulated ? link.label ?? 'simulado' : link.label ?? link.port}${link.kind == 'converter' ? ` · ${link.baud} bps` : ''}`
+}
+
+// O MRU EM UMA FRASE, NA COR DO QUE AINDA FALTA PARA GRAVAR, E O DETALHE QUE EXPLICA
+function getMruState(link, {stream, prepared, calibration, applying, progress, discovery}){
+    return applying                                  ? {tone: 'warn', pill: 'mudando o modo', pulse: true, text: 'Mudando o modo do MRU', detail: progress} :
+           WORKING.includes(link.state) || link.busy ? {tone: 'warn', pill: 'procurando', pulse: true, text: 'Procurando o MRU', detail: discovery || link.message} :
+           link.state == 'off'                       ? {tone: '', pill: 'desconectado', text: 'Conecte o MRU', detail: 'ligue a fonte e o USB do conversor e clique em Conectar'} :
+           IDLE.includes(link.state)                 ? {tone: '', pill: 'não encontrado', text: 'Nenhum MRU respondeu', detail: link.message || 'confira a fonte, o cabo e o USB do conversor'} :
+           link.state == 'open'                      ? {tone: 'warn', pill: 'sem resposta', text: 'A porta abriu, mas o MRU não respondeu', detail: link.message} :
+           !stream                                   ? {tone: 'warn', pill: 'parado', text: 'Conectado, mas sem transmitir', detail: getPort(link)} :
+           calibration && !prepared                  ? {tone: 'warn', pill: 'fora do modo', text: `Transmitindo em ${stream}`, detail: 'o ensaio precisa do modo calibração: SCALE a 200 Hz'} :
+                                                       {tone: 'ok', pill: 'pronto', text: calibration ? 'No modo calibração' : `Transmitindo em ${stream}`, detail: `${getPort(link)} · ${calibration ? stream : link.status?.id ?? 'MRU'}`}
+}
+
+function getTableState(link, rate, debug, discovery){
+    const stage = link.status?.stage
+    return WORKING.includes(link.state) || link.busy ? {key: 'searching', tone: 'warn', pill: 'procurando', pulse: true, text: 'Procurando a plataforma', detail: discovery || link.message} :
+           IDLE.includes(link.state) && debug        ? {key: 'debug', tone: 'warn', pill: 'debug', text: 'Referência em debug, sem a plataforma', detail: 'os ângulos do próprio MRU, filtrados: a calibração sai sem validade'} :
+           link.state == 'off'                       ? {key: 'off', tone: '', pill: 'desconectada', text: 'Conecte a plataforma', detail: 'ligue a fonte e o USB da placa: ela faz o homing sozinha'} :
+           IDLE.includes(link.state)                 ? {key: 'off', tone: '', pill: 'não encontrada', text: 'Nenhuma plataforma respondeu', detail: link.message || 'confira a fonte e o USB da placa'} :
+           link.state != 'synced' || !rate           ? {key: 'silent', tone: 'warn', pill: 'sem dados', text: 'A porta abriu, mas a plataforma não transmite', detail: link.message} :
+           stage == 'fault'                          ? {key: 'fault', tone: 'bad', pill: 'em falha', text: 'Parada num fim de curso', detail: 'confira a mesa e refaça o homing'} :
+           stage == 'homing'                         ? {key: 'homing', tone: 'warn', pill: 'homing', pulse: true, text: 'Fazendo o homing', detail: 'espere a plataforma parar no nível'} :
+                                                       {key: 'ready', tone: 'ok', pill: 'pronta', text: 'No nível, esperando o ensaio', detail: `${link.label ?? link.port} · ${Math.round(rate)} Hz`}
+}
+
+function getName(pending){
+    return getStamp(new Date((pending.info.started ?? Date.now() / 1000) * 1000))
+}
+
+function formatSpan(seconds){
+    const minutes = Math.round(seconds / 60)
+    const [h, m]  = [Math.floor(minutes / 60), minutes % 60]
+    return [h && `${h} h`, (m || !h) && `${m} min`].filter(Boolean).join(' ')
+}
+
+function formatClock(seconds){
+    const total = Math.max(0, Math.floor(seconds))
+    const pad   = value => String(value).padStart(2, '0')
+    const [h, m, s] = [Math.floor(total / 3600), Math.floor(total / 60) % 60, total % 60]
+    return h ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`
+}
+
+
+// UM PASSO DA GRAVAÇÃO: O NÚMERO (✓ QUANDO PRONTO), O NOME, O ESTADO EM DESTAQUE NA COR DELE E A AÇÃO QUE FALTA; O PRIMEIRO PASSO SEM COR GANHA O CONTORNO DE "É AQUI"
+function StepCard({step, name, state, next, link, children}){
+    return (
+        <section className={`StepCard ${state.tone} ${next ? 'next' : ''}`}>
+            <div className='StepHead'>
+                <span className='StepNumber'>{state.tone == 'ok' ? <FontAwesomeIcon icon={faCheck}/> : step}</span>
+                <span className='StepName'>{name}</span>
+                <span className={`Pill ${state.tone}`}><span className={`Dot ${state.pulse ? 'pulse' : ''}`}/>{state.pill}</span>
+            </div>
+
+            <div className='StepText'>{state.text}</div>
+            <div className='StepDetail'><span className={state.alert ? 'alert' : ''} title={state.detail}>{state.detail}</span>{link}</div>
+            {children}
+        </section>
+    )
+}
+
 
 export default function AcquisitionPage(){
     const navigate = useNavigate()
-    const {links, configure, send} = useDevice()
+    const {links, discovery, configure, send, sync, disconnect} = useDevice()
     const {stats, recording} = useLive()
     const {settings, jobs, startJob, clearJob, setSelection, python} = useGlobalContext()
-    const [choice, setChoice]        = useState(null)
-    const [frequency, setFrequency]  = useState(100)
-    const [protocol, setProtocol]    = useState(1)
+    const [format, setFormat]        = useState({mode: 'calibration', frequency: 100, protocol: 1})
     const [debug, setDebug]          = useState(false)
     const [applying, setApplying]    = useState(false)
     const [progress, setProgress]    = useState('')
     const [failure, setFailure]      = useState('')
     const [error, setError]          = useState('')
     const [pending, setPendingState] = useState(getStored('acquisition', null))
-    const [name, setName]            = useState('')
+    const [name, setName]            = useState(pending ? getName(pending) : '')
     const [folder, setFolder]        = useState(null)
     const [view, setViewState]       = useState(getStored('acquisition-view', {chart: {quantity: 'attitude', keys: ['pitch', 'roll']}, seconds: 60}))
+    const [limited, setLimited]      = useState(false)
     const [hours, setHours]          = useState('')
+    const [minutes, setMinutes]      = useState('')
     const [orphans, setOrphans]      = useState([])
+    const [baseline, setBaseline]    = useState(null)    // OS PERDIDOS QUANDO A GRAVAÇÃO COMEÇOU: O CONTADOR DO STREAM VEM DESDE A CONEXÃO
     const [confirmation, ask]        = useConfirm()
     const active                     = useRef(null)    // A PASTA QUE ESTA TELA VIU GRAVANDO: SE ELA PARAR SEM O CLIQUE, FOI A DURAÇÃO PROGRAMADA
 
-    const mode        = MODES.find(item => item.key == choice)
+    const kind        = view.kind ?? 'calibration'    // A VISTA GUARDADA ANTES DO TIPO NÃO O TEM
+    const calibration = kind == 'calibration'
     const link        = links.mru
+    const tableLink   = links.table
     const mru         = stats.mru
     const table       = stats.table
     const synced      = link.state == 'synced'
     const flowing     = (mru?.rate ?? 0) > 0
     const stream      = flowing ? `${LAYOUTS[mru.layout]?.label ?? '?'} · ${mru.format?.toUpperCase()} · ${Math.round(mru.rate)} Hz` : null
     const prepared    = flowing && mru.layout == 'scale' && mru.rate > 150    // O QUE O MODO AQUISIÇÃO ENTREGA E O PIPELINE DE CALIBRAÇÃO ESPERA
-    const current     = prepared ? 'calibration' : MODES.find(item => flowing && item.key != 'calibration' && item.layout == mru.layout)?.key
-    const stage       = links.table.status?.stage
-    const homing      = Boolean(table) && (['homing', 'fault'].includes(stage) || !(table.rate > 0))    // NO HOMING OU EM FALHA A PLATAFORMA RECUSA O $motion_start!; MUDA, O STREAM NÃO CHEGOU
-    const reference   = !prepared || homing ? null : table ? 'table' : debug ? 'debug' : null
-    const calibration = reference != null
+    const tableOn     = !IDLE.includes(tableLink.state)
+    const mruState    = getMruState(link, {stream, prepared, calibration, applying, progress, discovery})
+    const tableState  = getTableState(tableLink, table?.rate ?? 0, debug, discovery)
+    const reference   = !calibration ? null : tableState.key == 'ready' ? 'table' : tableState.key == 'debug' ? 'debug' : null
+    const mode        = MODES.find(item => item.key == format.mode)
+    const inMode      = mode.key == 'calibration' ? prepared : flowing && mru.layout == mode.layout && Math.abs(mru.rate - format.frequency) <= Math.max(1, 0.05 * format.frequency) && (mru.format == 'json') == (format.protocol == 0)    // O QUE JÁ CHEGA É O MODO ESCOLHIDO: NADA A APLICAR
+    const lost        = Math.max(0, (mru?.lost ?? 0) - (baseline?.lost ?? 0))
     const job         = jobs.session
     const quantity    = getQuantity(view.chart.quantity)
     const platform    = quantity.key == 'attitude' && table ? view.chart.keys.filter(key => key != 'yaw') : []
     const lines       = [...view.chart.keys.map(key => ({key, label: `${VARIABLES[key].label} MRU`, color: getColor(key)})), ...platform.map(key => ({key, role: 'table', label: `${VARIABLES[key].label} plataforma`, color: getColor(key), dash: [6, 4]}))]
 
-    const parsed   = Number(hours.trim().replace(',', '.'))    // O CAMPO É TEXTO: type=number NO WebKit DEVOLVE VAZIO PARA "0,01" E A GRAVAÇÃO SAÍA SEM LIMITE
-    const limit    = hours.trim() && parsed > 0 ? parsed * 3600 : null
-    const badLimit = hours.trim() != '' && !limit
+    const [h, m]   = [hours, minutes].map(text => text.trim() == '' ? 0 : Number(text.trim()))    // TEXTO E NÃO type=number: O WebKit DEVOLVE VAZIO PARA O QUE NÃO ENTENDE
+    const valid    = [h, m].every(value => Number.isInteger(value) && value >= 0) && h * 60 + m > 0
+    const limit    = !calibration && limited && valid ? (h * 60 + m) * 60 : null
+    const badLimit = !calibration && limited && !valid
+    const wrong    = badLimit && Boolean(hours.trim() || minutes.trim())    // VAZIO AINDA NÃO É ERRO: SÓ O QUE FOI DIGITADO E NÃO SERVE FICA VERMELHO
 
-    const tag = !prepared ? {tone: '', text: 'só na calibração'} :
-                reference ? {tone: 'ok', text: NAMES[reference]} :
-                            {tone: 'warn', text: stage == 'fault' ? 'em falha' : homing ? 'no homing' : 'falta'}
+    const durationState = badLimit ? {tone: 'warn', pill: 'falta o tempo', text: 'Digite horas e minutos inteiros', detail: 'por exemplo 48 h, ou 0 h e 30 min'} :
+                          limit    ? {tone: 'ok', pill: 'com limite', text: `Para sozinha em ${formatSpan(limit)}`, detail: 'ou antes, se você clicar em Parar'} :
+                                     {tone: 'ok', pill: 'sem limite', text: 'Grava até você clicar em Parar', detail: 'pode durar horas ou dias: trocar de tela não interrompe e o PC não dorme'}
 
-    const hint = !prepared  ? 'Para um ensaio de calibração, prepare o MRU em Calibração e conecte a plataforma.' :
-                 stage == 'fault' ? 'A plataforma parou num fim de curso: confira a mesa e envie $home! pelo terminal dela.' :
-                 homing     ? 'A plataforma está conectada mas ainda não está no nível: espere o homing terminar.' :
-                 !reference ? 'Conecte a plataforma de referência (460800 bps) ou use a referência em debug. Sem referência, grava só os dados.' : ''
+    const steps = calibration ? [mruState, tableState] : [mruState, durationState]
+    const next  = steps.findIndex(item => item.tone != 'ok')
 
-    const plan = !calibration         ? `Salva ${stream ?? 'o que o MRU transmitir'} num CSV só com as colunas do stream.` :
-                 reference == 'table' ? `A plataforma recebe $motion_start!: ${STILL} s parada, depois pitch, roll e repouso de 100 s cada, medidos pelos encoders. Pare depois de ${formatDuration(MINIMUM)}.` :
-                 link.simulated       ? `O MRU simulado faz o ciclo da plataforma e a referência sai dos ângulos dele, filtrados. Pare depois de ${formatDuration(MINIMUM)}.` :
-                                        `A referência sai dos ângulos do próprio MRU, filtrados: deixe-o parado ${STILL} s e depois balance em pitch e em roll.`
-
-    const reason = !flowing && ['off', 'waiting'].includes(link.state) ? 'Conecte o MRU no alto da tela.' :
-                   !flowing                        ? 'O MRU não está transmitindo.' :
-                   applying                        ? 'Esperando o MRU voltar no modo novo.' :
-                   stage == 'fault' && prepared    ? 'A plataforma está em falha: veja o aviso ao lado.' :
-                   homing && prepared              ? 'Espere a plataforma terminar o homing.' :
-                   badLimit                        ? 'Duração inválida: use, por exemplo, 48 ou 0,5.' : ''
+    const reason = !flowing && IDLE.includes(link.state) ? 'Conecte o MRU no passo 1.' :
+                   applying                              ? 'Esperando o MRU voltar no modo novo.' :
+                   !flowing                              ? 'O MRU não está transmitindo: veja o passo 1.' :
+                   calibration && !prepared              ? 'Ponha o MRU no modo calibração no passo 1.' :
+                   calibration && !reference && tableOn  ? 'A plataforma ainda não está pronta: veja o passo 2.' :
+                   calibration && !reference             ? 'Conecte a plataforma de referência no passo 2.' :
+                   badLimit                              ? 'Digite por quanto tempo gravar no passo 2.' : ''
 
     async function refreshOrphans(){
         const list = await call('list_recordings', {folder: settings.sessions}).catch(() => [])
@@ -138,7 +217,17 @@ export default function AcquisitionPage(){
         })
     }, [recording?.folder, settings.sessions])
 
-    // O TIPO E A REFERÊNCIA VÊM DA GRAVAÇÃO, NÃO DA TELA: SAIR DA PÁGINA NO MEIO NÃO OS MUDA; ended = false NO INÍCIO, QUANDO O AVISO DOS s PARADOS NÃO FAZ SENTIDO
+    useEffect(() => {
+        if(recording && baseline?.folder != recording.folder)    // A TELA VOLTOU NO MEIO DA GRAVAÇÃO: O meta.json DO INÍCIO GUARDA O CONTADOR
+            call('read_text', {path: `${recording.folder}/meta.json`}).then(text => setBaseline({folder: recording.folder, lost: JSON.parse(text).devices.target?.lost ?? 0})).catch(() => null)
+    }, [recording?.folder])
+
+    useEffect(() => {
+        if(tableOn)
+            setDebug(false)    // A PLATAFORMA QUE CAIR DEPOIS NÃO VIRA REFERÊNCIA EM DEBUG SEM NINGUÉM VER
+    }, [tableOn])
+
+    // O TIPO E A REFERÊNCIA VÊM DA GRAVAÇÃO, NÃO DA TELA: SAIR DA PÁGINA NO MEIO NÃO OS MUDA; ended = false NO INÍCIO, QUANDO OS AVISOS DO FIM NÃO FAZEM SENTIDO
     function getMeta(info, ended = true){
         const source = info.still == null ? null : info.rows.reference != null ? 'table' : 'debug'
         return {
@@ -152,12 +241,9 @@ export default function AcquisitionPage(){
             align: link.status?.align ?? null,
             mru: link.status,
             settings: link.settings,
-            platform: source == 'table' ? links.table.status ?? null : null,
+            platform: source == 'table' ? tableLink.status ?? null : null,
             devices: {target: stats.mru ?? null, reference: source == 'table' ? stats.table ?? null : null},
-            warnings: [
-                ...((stats.mru?.lost ?? 0) > 0 ? [`${stats.mru.lost} pacotes do MRU perdidos pelo salto no time`] : []),
-                ...(ended && info.released != null && info.elapsed < info.released ? [`a gravação terminou nos ${STILL} s parados: a plataforma não chegou a se mover`] : [])
-            ]
+            warnings: ended ? [...(lost > 0 ? [`${lost} pacotes do MRU perdidos pelo salto no time`] : []), ...getEnding(info)] : []
         }
     }
 
@@ -170,26 +256,29 @@ export default function AcquisitionPage(){
     function setPending(value){
         setPendingState(value)
         setStored('acquisition', value)
+
+        if(value){
+            setName(getName(value))
+            setFolder(null)
+        }
     }
 
-    async function handleApply(){
+    async function apply(target){
         setFailure('')
         setApplying(true)
 
         try {
-            await configure(getChanges(mode, frequency, protocol, link), setProgress)
+            await configure(getChanges(target, format.frequency, format.protocol, link), setProgress)
 
-            if(!flowing && mode.key != 'calibration')
+            if(!flowing && target.key != 'calibration')
                 await send('$stream_start!')
-
-            setProgress(`Modo ${mode.label} aplicado: confira o stream no gráfico ao lado.`)
-            setChoice(null)
         }
         catch(failed) {
             setFailure(String(failed))
         }
         finally {
             setApplying(false)
+            setProgress('')
         }
     }
 
@@ -200,6 +289,7 @@ export default function AcquisitionPage(){
         try {
             const info = await call('record_start', {folder: journal, still: calibration ? STILL : null, limit})
             active.current = info.folder
+            setBaseline({folder: info.folder, lost: mru?.lost ?? 0})
             await call('write_text', {path: `${journal}/meta.json`, content: JSON.stringify(getMeta(info, false), null, 4)})    // JÁ NO INÍCIO: SE O APP CAIR, A GRAVAÇÃO AINDA SE DESCREVE
         }
         catch(failed) {
@@ -208,18 +298,21 @@ export default function AcquisitionPage(){
     }
 
     async function handleStop(){
-        active.current = null
-        const info = await call('record_stop')
-        setName(getStamp(new Date(info.started * 1000)))
-        setFolder(null)
-        setPending({journal: info.folder, info, meta: getMeta(info)})
-    }
+        const missing = recording.still != null ? MINIMUM - recording.elapsed : 0
 
-    function handleResume(item){
-        const recovered = getRecovered(item)
-        setName(getStamp(new Date((recovered.info.started ?? Date.now() / 1000) * 1000)))
-        setFolder(null)
-        setPending(recovered)
+        if(missing > 0 && !await ask('Parar antes do fim do ciclo', `Faltam ${formatClock(missing)} para a plataforma completar pitch, roll e repouso. Um ensaio incompleto pode não servir para calibrar.`, 'Parar mesmo assim'))
+            return
+
+        active.current = null
+
+        try {
+            const info = await call('record_stop')
+            setPending({journal: info.folder, info, meta: getMeta(info)})
+        }
+        catch(failed) {
+            setError(String(failed))    // O DIÁRIO DEU ERRO: A GRAVAÇÃO PAROU E VOLTA NA LISTA DAS NÃO SALVAS, COM O ERRO
+            refreshOrphans()
+        }
     }
 
     async function handleSave(){
@@ -246,11 +339,14 @@ export default function AcquisitionPage(){
             setFolder(chosen)
     }
 
-    const result = job?.result ?? {}
-    const state  = job ? (job.status == 'running' ? 'saving' : 'saved') : pending ? 'pending' : recording ? 'recording' : 'setup'
+    const result   = job?.result ?? {}
+    const state    = job ? (job.status == 'running' ? 'saving' : 'saved') : pending ? 'pending' : recording ? 'recording' : 'setup'
+    const subtitle = SUBTITLES[state] ?? `Escolha o que gravar, conecte ${calibration ? 'o MRU e a plataforma' : 'o MRU'} e clique em Gravar`
+    const elapsed  = recording?.elapsed ?? 0
+    const unlink   = role => links[role].state != 'off' && <button className='LinkButton' onClick={() => disconnect(role)}>{['synced', 'open'].includes(links[role].state) ? 'desconectar' : 'parar a busca'}</button>
 
     return (
-        <Page title='Aquisição' subtitle={recording ? `Gravando em ${recording.folder}` : 'Grave o que o MRU transmite ou prepare-o para um ensaio de calibração'} actions={<ConnectionBar role='mru'/>} className='AcquisitionPage'>
+        <Page title='Aquisição' subtitle={subtitle} className='AcquisitionPage'>
             <div className='Card AcquisitionFlow'>
                 {state == 'setup' && (
                     <div className='AcquireSetup'>
@@ -260,99 +356,123 @@ export default function AcquisitionPage(){
                                 {orphans.map(item => (
                                     <div key={item.path} className='RecoveredItem'>
                                         <span>{item.name}<small>{item.meta?.reference ? 'calibração' : 'dados'} · {item.meta?.mode ?? '?'} · {formatBytes(item.size)} · {item.recording ? (item.recording.error ? 'parou com erro' : 'parada') : 'interrompida'}</small></span>
-                                        <AsyncButton small text='Abrir' variant='light' onClick={() => handleResume(item)}/>
+                                        <AsyncButton small text='Abrir' variant='light' onClick={() => setPending(getRecovered(item))}/>
                                     </div>
                                 ))}
                             </div>
                         )}
 
                         <div className='AcquireSteps'>
-                            <div className='AcquireSection'>
-                                <div className='AcquireHead'>Preparar o MRU<span className='Pill'>opcional</span></div>
+                            <div>
+                                <div className='Label'>O que gravar</div>
 
-                                <div className='ModeGrid'>
-                                    {MODES.map(item => (
-                                        <button key={item.key} className={`ModeTile ${item.key == choice ? 'active' : ''}`} title={item.detail} disabled={!synced || applying} onClick={() => setChoice(item.key == choice ? null : item.key)}>
-                                            <span className='ModeName'>{item.label}{item.key == current && <span className='ModeNow'>agora</span>}</span>
-                                            <small>{item.hint}</small>
+                                <div className='KindPicker'>
+                                    {KINDS.map(item => (
+                                        <button key={item.key} className={`KindTile ${item.key == kind ? 'active' : ''}`} onClick={() => setView({kind: item.key})}>
+                                            <FontAwesomeIcon icon={item.icon}/>
+                                            <span><b>{item.label}</b><small>{item.hint}</small></span>
                                         </button>
                                     ))}
                                 </div>
+                            </div>
 
-                                {mode && (
-                                    <div className='ModeFields'>
-                                        {mode.key == 'calibration' ? <div className='ModeFixed'>RS232/RS422 a 460800 bps<small>o MRU reinicia no modo aquisição</small></div> : <><Dropdown label='Frequência' value={frequency} onChange={setFrequency} options={FREQUENCIES.map(value => ({value, label: `${value} Hz`}))}/><Dropdown label='Protocolo' value={protocol} onChange={setProtocol} options={PROTOCOLS}/></>}
-                                        <AsyncButton text='Aplicar' onClick={handleApply} loading={applying}/>
+                            <StepCard step={1} name='MRU' state={failure ? {...mruState, detail: failure, alert: true} : mruState} next={next == 0} link={!applying && unlink('mru')}>
+                                {!applying && !synced && <div className='StepActions'>{link.state == 'open' ? <AsyncButton small text='Sincronizar' variant='light' onClick={() => sync('mru')}/> : <ConnectControls role='mru' primary/>}</div>}
+                                {calibration && (synced || applying) && <div className='StepActions'>{prepared && !applying ? <div className='StepDone'><FontAwesomeIcon icon={faCheck}/>Pronto para o ensaio</div> : <AsyncButton text='Pôr no modo calibração' variant='accent' onClick={() => apply(MODES.find(item => item.key == 'calibration'))} loading={applying}/>}</div>}
+
+                                {!calibration && (synced || applying) && (
+                                    <div className='FormatBox'>
+                                        <div className='FormatFields'>
+                                            <Dropdown label='Modo' value={format.mode} disabled={applying} onChange={value => setFormat({...format, mode: value})} options={MODES.map(item => ({value: item.key, label: item.label}))} search={false}/>
+                                            {mode.key != 'calibration' && <Dropdown label='Frequência' value={format.frequency} disabled={applying} onChange={value => setFormat({...format, frequency: value})} options={FREQUENCIES.map(value => ({value, label: `${value} Hz`}))} search={false}/>}
+                                            {mode.key != 'calibration' && <Dropdown label='Protocolo' value={format.protocol} disabled={applying} onChange={value => setFormat({...format, protocol: value})} options={PROTOCOLS} search={false}/>}
+                                        </div>
+
+                                        <span className='Muted' title={mode.detail}>{mode.detail}</span>
+                                        {inMode && !applying ? <div className='StepDone'><FontAwesomeIcon icon={faCheck}/>O MRU já transmite neste modo</div> : <AsyncButton text={mode.key == 'calibration' ? 'Pôr no modo calibração' : `Pôr em ${mode.label} · ${format.frequency} Hz`} variant='accent' onClick={() => apply(mode)} loading={applying}/>}
                                     </div>
                                 )}
+                            </StepCard>
 
-                                <div className={`ModeHint ${applying ? 'mono' : ''}`}>{applying ? progress : mode ? mode.detail : progress || (synced ? 'Escolha um modo para reconfigurar o MRU. Sem isso, grava como ele está.' : 'Sincronize o MRU para mudar o modo. Sem isso, grava como ele está.')}</div>
-                                {failure && <div className='Notice bad ModeFailure'>{failure}</div>}
-                            </div>
+                            {calibration && (
+                                <StepCard step={2} name='Plataforma de referência' state={tableState} next={next == 1} link={unlink('table')}>
+                                    <div className='StepActions'>
+                                        {['off', 'debug', 'searching'].includes(tableState.key) && <ConnectControls role='table' primary/>}
+                                        {tableState.key == 'silent' && <AsyncButton small text='Sincronizar' variant='light' onClick={() => sync('table')}/>}
+                                        {tableState.key == 'fault' && <AsyncButton text='Refazer o homing' variant='accent' onClick={() => send('$home!', 'table')}/>}
+                                        {tableState.key == 'homing' && <div className='StepDone warn'><span className='Spinner'/>Esperando o homing terminar</div>}
+                                        {tableState.key == 'ready' && <div className='StepDone'><FontAwesomeIcon icon={faCheck}/>Pronta para o ensaio</div>}
+                                    </div>
 
-                            <div className='AcquireSection'>
-                                <div className='AcquireHead'>Referência<span className={`Pill ${tag.tone}`}>{tag.text}</span></div>
-                                <ConnectionBar role='table'/>
-
-                                {prepared && !table && (
-                                    <label className='CheckBox AcquireDebug'>
-                                        <input type='checkbox' checked={debug} onChange={event => setDebug(event.target.checked)}/>
-                                        <span>Referência em debug<small>os ângulos do próprio MRU filtrados, só para testar o pipeline; a calibração sai marcada</small></span>
+                                    <label className={`CheckBox StepDebug ${tableOn ? 'disabled' : ''}`}>
+                                        <input type='checkbox' checked={debug} disabled={tableOn} onChange={event => setDebug(event.target.checked)}/>
+                                        <span>Sem plataforma: referência em debug<small>só para testar o app com a plataforma desconectada. A calibração sai sem validade.</small></span>
                                     </label>
-                                )}
+                                </StepCard>
+                            )}
 
-                                {hint && <div className='Muted AcquireHint'>{hint}</div>}
-                            </div>
+                            {!calibration && (
+                                <StepCard step={2} name='Duração' state={durationState} next={next == 1}>
+                                    <div className='Segmented wide'>
+                                        <span className={limited ? '' : 'on'} onClick={() => setLimited(false)}>Até eu clicar em Parar</span>
+                                        <span className={limited ? 'on' : ''} onClick={() => setLimited(true)}>Parar sozinha depois de</span>
+                                    </div>
+
+                                    <div className={`LimitFields ${limited ? '' : 'off'}`}>
+                                        <input className={`Input mono ${wrong ? 'bad' : ''}`} inputMode='numeric' placeholder='0' disabled={!limited} value={hours} onChange={event => setHours(event.target.value)}/><span>h</span>
+                                        <input className={`Input mono ${wrong ? 'bad' : ''}`} inputMode='numeric' placeholder='0' disabled={!limited} value={minutes} onChange={event => setMinutes(event.target.value)}/><span>min</span>
+                                    </div>
+                                </StepCard>
+                            )}
                         </div>
 
-                        <div className={`RecordBox ${calibration ? 'calibration' : ''}`}>
-                            <div className='RecordKind'>
-                                <span className='RecordIcon'><FontAwesomeIcon icon={calibration ? faBullseye : faFileCsv}/></span>
-                                <span><b>{calibration ? 'Ensaio de calibração' : 'Gravação de dados'}</b><small>{calibration ? `referência: ${NAMES[reference]} · sai pronta para calibrar` : 'sai um mru.csv com o que o MRU transmitir'}</small></span>
-                            </div>
-
-                            <div className='RecordPlan'>{plan}</div>
-
-                            <label className='RecordLimit'>
-                                <span>Parar sozinha após</span>
-                                <input className={`Input mono ${badLimit ? 'bad' : ''}`} inputMode='decimal' placeholder='—' value={hours} onChange={event => setHours(event.target.value)}/>
-                                <span>horas</span>
-                                <small>{limit ? formatDuration(limit) : 'sem limite'}</small>
-                            </label>
-
+                        <div className='RecordBox'>
                             {(reason || error) && <div className={`RecordReason ${error ? 'bad' : ''}`}>{error || reason}</div>}
-                            <AsyncButton text={calibration ? 'Gravar ensaio de calibração' : 'Gravar dados'} icon={faCircle} variant='red' large onClick={handleStart} disabled={Boolean(reason)}/>
+                            <AsyncButton text={calibration ? 'Gravar ensaio de calibração' : 'Gravar dados do MRU'} icon={faCircle} variant='red' large onClick={handleStart} disabled={Boolean(reason)}/>
                         </div>
                     </div>
                 )}
 
                 {state == 'recording' && (
                     <div className='FlowState'>
-                        <div className='Label'>{recording.still != null ? 'Gravando ensaio de calibração' : 'Gravando dados'}</div>
-                        <div className='Elapsed'><span className='Dot pulse'/>{formatDuration(recording.elapsed)}</div>
-                        {recording.limit && <div className='Muted'>Para sozinha em {formatDuration(recording.limit)} · faltam {formatDuration(recording.limit - recording.elapsed)}</div>}
+                        <div className='RecordingHead'>
+                            <span className='Pill bad'><span className='Dot pulse'/>gravando</span>
+                            <b>{recording.still != null ? 'Ensaio de calibração' : 'Registro de dados'}</b>
+                        </div>
+
+                        <div className='Elapsed'>{formatClock(elapsed)}</div>
 
                         {recording.still != null && (
-                            <div className='Timeline'>
-                                <div className='TimelineBar'>
-                                    {PHASES.map(phase => <div key={phase.label} className={`TimelinePhase ${recording.elapsed >= phase.end ? 'done' : recording.elapsed >= phase.start ? 'now' : ''}`} style={{flex: phase.end - phase.start}}/>)}
-                                    <div className='TimelineMark' style={{left: `${Math.min(100, 100 * recording.elapsed / MINIMUM)}%`}}/>
+                            <>
+                                <div className='Phases'>
+                                    {PHASES.map((phase, index) => {
+                                        const done = elapsed >= phase.end
+                                        const now  = !done && elapsed >= phase.start
+                                        return (
+                                            <div key={phase.label} className={`Phase ${done ? 'done' : now ? 'now' : ''}`}>
+                                                <span className='PhaseMark'>{done ? <FontAwesomeIcon icon={faCheck}/> : index + 1}</span>
+                                                <span>{phase.label}</span>
+                                                <div className='PhaseBar'><div style={{width: `${100 * Math.min(1, Math.max(0, (elapsed - phase.start) / (phase.end - phase.start)))}%`}}/></div>
+                                                <span className='PhaseTime'>{now ? `faltam ${formatClock(phase.end - elapsed)}` : formatClock(phase.end - phase.start)}</span>
+                                            </div>
+                                        )
+                                    })}
                                 </div>
 
-                                <div className='TimelineLabels'>
-                                    {PHASES.map(phase => <span key={phase.label} style={{flex: phase.end - phase.start}} title={phase.label}>{phase.mark ?? phase.label}</span>)}
-                                </div>
+                                <div className={`Notice ${elapsed >= MINIMUM ? 'ok' : 'info'}`}>{elapsed >= MINIMUM ? <><b>Ciclo completo.</b> Já pode parar a gravação.</> : <>Não pare ainda: faltam <b>{formatClock(MINIMUM - elapsed)}</b> para completar o ciclo.</>}</div>
+                            </>
+                        )}
 
-                                <div className='Muted'>{recording.elapsed >= MINIMUM ? 'Ciclo completo: já pode parar.' : `Fase: ${PHASES.find(phase => recording.elapsed < phase.end).label} · faltam ${formatDuration(MINIMUM - recording.elapsed)} para completar o ciclo.`}</div>
-                            </div>
+                        {recording.still == null && (
+                            <div className='Notice info'>{recording.limit ? <>Para sozinha em <b>{formatSpan(recording.limit)}</b>. Faltam {formatClock(recording.limit - elapsed)}.</> : <><b>Sem limite de tempo.</b> O app grava até você clicar em Parar, mesmo que leve dias.</>}</div>
                         )}
 
                         <div className='Facts wide'>
-                            <span>MRU</span><b>{(recording.rows.target ?? 0).toLocaleString('pt-BR')} linhas · {Math.round(mru?.rate ?? 0)} Hz · {mru?.lost ?? 0} perdidas</b>
-                            <span>Stream</span><b>{stream ?? 'parado'}</b>
-                            {recording.rows.reference != null && <><span>Referência</span><b>{recording.rows.reference.toLocaleString('pt-BR')} linhas · {Math.round(table?.rate ?? 0)} Hz</b></>}
-                            {recording.released != null && <><span>Plataforma</span><b>{recording.elapsed < recording.released ? `parada até ${formatDuration(recording.released)}` : `em ciclo desde ${formatDuration(recording.released)}`}</b></>}
+                            <span>Início</span><b>{new Date(recording.started * 1000).toLocaleString('pt-BR', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'})}</b>
+                            <span>MRU</span><b>{(recording.rows.target ?? 0).toLocaleString('pt-BR')} linhas · {Math.round(mru?.rate ?? 0)} Hz · {lost} perdidas</b>
+                            {recording.rows.reference != null && <><span>Plataforma</span><b>{recording.rows.reference.toLocaleString('pt-BR')} linhas · {Math.round(table?.rate ?? 0)} Hz</b></>}
                             {recording.still != null && recording.rows.reference == null && <><span>Referência</span><b>{NAMES.debug}</b></>}
+                            <span>Formato</span><b>{stream ?? 'parado'}</b>
                         </div>
 
                         {!recording.awake && <div className='Notice warn'>Não consegui impedir a suspensão do PC: desative a suspensão automática nas configurações de energia.</div>}
@@ -364,15 +484,15 @@ export default function AcquisitionPage(){
 
                 {state == 'pending' && (
                     <div className='FlowState'>
-                        <div className='Numbered done'><span>✓</span>{pending.meta.reference ? 'Ensaio de calibração encerrado' : 'Gravação de dados encerrada'}</div>
+                        <div className='Numbered done'><span>✓</span>{pending.meta.reference ? 'Ensaio de calibração encerrado' : 'Registro de dados encerrado'}</div>
 
                         <div className='Facts wide'>
                             <span>Duração</span><b>{formatDuration(pending.info.elapsed)}</b>
-                            <span>Stream</span><b>{pending.meta.mode ?? '—'}</b>
+                            <span>Formato</span><b>{pending.meta.mode ?? '—'}</b>
                             <span>Linhas do MRU</span><b>{pending.info.rows.target?.toLocaleString('pt-BR') ?? '—'}</b>
                             {pending.meta.reference && <><span>Referência</span><b>{NAMES[pending.meta.reference]}</b></>}
                             {pending.meta.reference == 'table' && <><span>Linhas da plataforma</span><b>{pending.info.rows.reference?.toLocaleString('pt-BR') ?? '—'}</b></>}
-                            {pending.meta.reference == 'table' && <><span>Ciclo da plataforma</span><b>{pending.info.released == null || pending.info.elapsed < pending.info.released ? '—' : `desde ${formatDuration(pending.info.released)}`}</b></>}
+                            {pending.meta.reference == 'table' && <><span>Ciclo da plataforma</span><b>{pending.info.released == null || pending.info.elapsed < pending.info.released ? '—' : pending.info.elapsed >= MINIMUM ? 'completo' : 'incompleto'}</b></>}
                         </div>
 
                         <div className='FlowWarnings'>
@@ -422,7 +542,7 @@ export default function AcquisitionPage(){
                                 {result.columns ? (
                                     <div className='Facts wide'>
                                         <span>Linhas</span><b>{result.samples?.target?.toLocaleString('pt-BR') ?? '—'}</b>
-                                        <span>Stream</span><b>{result.mode ?? '—'}</b>
+                                        <span>Formato</span><b>{result.mode ?? '—'}</b>
                                         <span>Duração</span><b>{formatDuration(result.duration)}</b>
                                         <span>Colunas</span><b className='small mono'>{result.columns.join(', ')}</b>
                                     </div>
@@ -461,7 +581,7 @@ export default function AcquisitionPage(){
                     </div>
                 </div>
 
-                <LiveChart lines={lines} unit={quantity.unit} digits={quantity.digits} seconds={view.seconds} empty={['off', 'waiting'].includes(link.state) ? 'conecte o MRU no alto da tela' : 'o MRU não está transmitindo'}/>
+                <LiveChart lines={lines} unit={quantity.unit} digits={quantity.digits} seconds={view.seconds} empty={IDLE.includes(link.state) ? 'conecte o MRU no quadro ao lado' : 'o MRU não está transmitindo'}/>
             </div>
 
             {confirmation}

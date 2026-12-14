@@ -187,8 +187,7 @@ export default function DevicePage(){
                     </>
                 )}
 
-                {log.length > 0 && <div className='Steps mono'>{log.map((line, index) => <div key={index}>{line}</div>)}</div>}
-                {error && <div className='Notice bad' style={{marginTop: '.6rem'}}>{error}</div>}
+                <div className={`Notice DeviceLog ${error ? 'bad' : ''}`} title={error || log.join('\n')}><span className={`Lines2 ${log.length && !error ? 'mono' : ''}`}>{error || log.slice(-2).join(' · ') || 'O andamento de reiniciar, stream, configuração e montagem aparece aqui.'}</span></div>
             </div>
 
             {confirmation}

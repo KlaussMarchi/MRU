@@ -31,10 +31,21 @@
 }
 
 .DeviceActions {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));    /* CADA BOTÃO NA SUA CÉLULA: TROCAR O TEXTO DE UM NÃO EMPURRA OS OUTROS */
     gap: .4rem;
     margin-top: .8rem;
+}
+
+.DeviceActions .AsyncButton {
+    width: 100%;
+    min-width: 0;
+}
+
+.DeviceLog {
+    margin-top: .8rem;
+    padding: .45rem .7rem;
+    font-size: .76rem;
 }
 
 .DeviceConfig {

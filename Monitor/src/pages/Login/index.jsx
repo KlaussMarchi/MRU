@@ -3,8 +3,10 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faCircleDot, faEnvelope, faEye, faEyeSlash, faFlask, faIndustry, faLock, faRightToBracket, faShieldHalved } from '@fortawesome/free-solid-svg-icons'
 import AsyncButton from '../../components/AsyncButton'
 import Logo from '../../components/Logo'
-import { call, APP_VERSION } from '../../utils'
+import { call, setStored, APP_VERSION } from '../../utils'
 import './styles.css'
+
+const ACCESS = 30 * 24 * 3600 * 1000    // ms QUE O LOGIN FICA LEMBRADO NESTE PC, CONTADOS DO MOMENTO EM QUE ENTROU
 
 const STEPS = [
     {icon: faCircleDot, label: 'Aquisição', text: 'grava o ensaio do MRU na plataforma de referência'},
@@ -28,7 +30,7 @@ export default function LoginPage({onLogin}){
             return
         }
 
-        sessionStorage.setItem('access', user)
+        setStored('access', {user, until: Date.now() + ACCESS})
         onLogin(user)
     }
 
@@ -92,10 +94,8 @@ export default function LoginPage({onLogin}){
                         </span>
                     </label>
 
-                    {error && <div className='Notice bad'>{error}</div>}
-
                     <AsyncButton text='Entrar' icon={faRightToBracket} variant='accent' large onClick={handleLogin} disabled={!email.trim() || !password}/>
-                    <div className='LoginNote'><FontAwesomeIcon icon={faShieldHalved}/>Acesso restrito à equipe do polo. A sessão vale até fechar o app.</div>
+                    <div className={`LoginNote ${error ? 'bad' : ''}`}><FontAwesomeIcon icon={faShieldHalved}/><span className='Lines2'>{error || 'Acesso restrito à equipe do polo. Este computador lembra o acesso por 30 dias.'}</span></div>    {/* O ERRO NO LUGAR DA NOTA: O CARTÃO NÃO CRESCE */}
                 </form>
             </section>
         </main>

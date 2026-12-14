@@ -16,7 +16,7 @@ const FOLDERS = [
 ]
 
 const FAULTS = [
-    {value: '', label: 'Nenhuma: o MRU funciona bem', detail: ''},
+    {value: '', label: 'Nenhuma: o MRU funciona bem', detail: 'O MRU simulado responde como um firmware v1.1.0 saudável.'},
     {value: 'kernel_dead', label: 'Kernel não responde no boot', detail: 'O ESP32 responde, mas o Kernel não apareceu na busca de baud: não há stream.'},
     {value: 'kernel_silent', label: 'Kernel para de transmitir', detail: 'O Kernel estava bem e parou: o stream para junto.'},
     {value: 'kernel_bad', label: 'Kernel com checksum errado', detail: 'Um terço dos pacotes chega corrompido: a taxa cai.'},
@@ -29,7 +29,7 @@ const FAULTS = [
 ]
 
 const SCENARIOS = [
-    {value: 'table', label: 'Sobre a plataforma', detail: 'A plataforma de referência como o firmware Reference: faz o homing ao ligar e espera no nível, com o Kernel 0,3 m acima dos eixos. Ao gravar para calibração, ela recebe $motion_start!, fica 20 s parada e roda 100 s de pitch, 100 s de roll e 100 s de repouso a 15° e 0,3 Hz. Ao parar, volta ao nível. Para ver o MRU balançando fora da gravação, use Navio em ondas.'},
+    {value: 'table', label: 'Sobre a plataforma', detail: 'A plataforma do firmware Reference: homing ao ligar e espera no nível, com o Kernel 0,3 m acima dos eixos. No ensaio de calibração fica 20 s parada e roda 100 s de pitch, de roll e de repouso a 15° e 0,3 Hz, e volta ao nível ao parar. Para ver o MRU balançando fora do ensaio, use Navio em ondas.'},
     {value: 'ship', label: 'Navio em ondas', detail: 'Roll de 6°, pitch de 2,5° e heave de 0,8 m em mar irregular, com o MRU a 12 m do centro de giro. Nunca fica parado: serve para Monitor e HMS.'},
     {value: 'still', label: 'Parado', detail: 'O MRU na bancada, só com ruído, viés e deriva térmica do Kernel.'}
 ]
@@ -45,6 +45,19 @@ export default function SettingsPage(){
     const tone     = !python ? '' : python.error || python.missing?.length ? 'bad' : 'ok'
     const managed  = settings.python == defaults?.managed
     const scenario = SCENARIOS.find(item => item.value == simulation.scenario) ?? SCENARIOS[0]
+    const fault    = FAULTS.find(item => item.value == (simulation.fault ?? '')) ?? FAULTS[0]
+    const finished = job && job.status != 'running'
+
+    const pythonText = error                                 ? `Não deu para iniciar a instalação: ${error}` :
+                       finished && job.status == 'done'      ? `Ambiente instalado: ${job.result?.python}` :
+                       finished && job.status == 'cancelled' ? 'Instalação cancelada.' :
+                       finished                              ? `A instalação parou: ${job.error}` :
+                       python?.error                         ? `Não roda: ${python.error}` :
+                       python?.missing?.length               ? `Faltam os módulos ${python.missing.join(', ')}: use "Instalar ambiente" ou rode ${settings.python} -m pip install -r ${defaults?.base}/Pipeline/requirements.txt` :
+                       tone == 'ok'                          ? `${python.executable}: numpy, pandas, scipy, scikit-learn, matplotlib, reportlab, tqdm, multiprocess e numba presentes.` :
+                                                               'Verificando o Python.'
+
+    const pythonTone = error || (finished && job.status == 'error') ? 'bad' : finished && job.status == 'done' ? 'ok' : finished ? '' : tone
 
     async function choose(key){
         const folder = await open({directory: true, defaultPath: settings[key]})
@@ -106,15 +119,15 @@ export default function SettingsPage(){
                         {SCENARIOS.map(item => <span key={item.value} className={simulation.scenario == item.value ? 'on' : ''} onClick={() => setSimulation({scenario: item.value})}>{item.label}</span>)}
                     </div>
 
-                    <div className='Muted' style={{marginTop: '.5rem'}}>{scenario.detail}</div>
+                    <div className='Muted ScenarioDetail' title={scenario.detail}>{scenario.detail}</div>
 
                     <div className='SimulationFault'>
-                        <Dropdown label='Falha simulada' value={simulation.fault ?? ''} options={FAULTS} disabled={!simulation.enabled} onChange={fault => setSimulation({fault})}/>
-                        {simulation.fault && <div className='Muted' style={{marginTop: '.35rem'}}>{FAULTS.find(item => item.value == simulation.fault)?.detail}</div>}
-                    </div>
+                        <div className='Row'>
+                            <div className='Grow'><Dropdown label='Falha simulada' value={simulation.fault ?? ''} options={FAULTS} disabled={!simulation.enabled} onChange={fault => setSimulation({fault})}/></div>
+                            <AsyncButton small variant='light' text='Restaurar o MRU simulado' onClick={resetSimulator} disabled={!simulation.enabled}/>
+                        </div>
 
-                    <div className='Actions'>
-                        <AsyncButton small variant='light' text='Restaurar o MRU simulado' onClick={resetSimulator} disabled={!simulation.enabled}/>
+                        <div className='Muted FaultDetail' title={fault.detail}>{fault.detail}</div>
                     </div>
                 </div>
 
@@ -137,24 +150,15 @@ export default function SettingsPage(){
                         ))}
                     </div>
 
-                    {cleared && <div className={`Notice ${cleared.startsWith('Não') ? 'bad' : 'ok'}`} style={{marginTop: '.6rem'}}>{cleared}</div>}
-
                     <div className='Actions'>
                         <AsyncButton small text='Apagar sessões e calibrações' variant='red' onClick={clearAll}/>
-                        <div className='Spacer'/>
+                        <span className={`ClearedText ${cleared.startsWith('Não') ? 'bad' : 'ok'}`} title={cleared}>{cleared}</span>    {/* O RESULTADO NO ESPAÇO ENTRE OS BOTÕES: O CARTÃO NÃO CRESCE */}
                         <AsyncButton small text='Voltar ao padrão' variant='ghost' onClick={() => setSettings({sessions: defaults.sessions, calibrations: defaults.calibrations, python: defaults.pythons[0]})}/>
                     </div>
                 </div>
             </div>
 
             <div className='Column'>
-                {(error || (job && job.status != 'running')) && (
-                    <div className={`Notice ${job?.status == 'done' && !error ? 'ok' : 'bad'}`}>
-                        {error ? `Não deu para iniciar a instalação: ${error}` : job.status == 'done' ? `Ambiente instalado: ${job.result?.python}` : job.status == 'cancelled' ? 'Instalação cancelada.' : `A instalação parou: ${job.error}`}
-                        <button className='LinkButton' style={{marginLeft: '.6rem'}} onClick={() => { setError(''); clearJob('environment') }}>ok</button>
-                    </div>
-                )}
-
                 <div className='Card'>
                     <div className='CardTitle'>Python do pipeline <span className={`Pill ${tone}`}>{!python ? 'verificando' : tone == 'ok' ? `Python ${python.version}` : 'incompleto'}</span></div>
 
@@ -164,10 +168,9 @@ export default function SettingsPage(){
                         <datalist id='pythons'>{defaults?.pythons.map(item => <option key={item} value={item}/>)}</datalist>
                     </label>
 
-                    <div className='Muted' style={{marginTop: '.5rem'}}>
-                        {python?.error && <>Não roda: {python.error}</>}
-                        {python?.missing?.length > 0 && <>Faltam os módulos {python.missing.join(', ')}: use "Instalar ambiente" ou rode <code>{settings.python} -m pip install -r {defaults?.base}/Pipeline/requirements.txt</code></>}
-                        {tone == 'ok' && <>{python.executable}: numpy, pandas, scipy, scikit-learn, matplotlib, reportlab, tqdm, multiprocess e numba presentes.</>}
+                    <div className={`Notice SettingsStatus ${pythonTone}`} title={pythonText}>
+                        <span className='Lines2'>{pythonText}</span>
+                        {(error || finished) && <button className='LinkButton' onClick={() => { setError(''); clearJob('environment') }}>ok</button>}
                     </div>
 
                     <div className='Row' style={{marginTop: '.8rem', flexWrap: 'nowrap', alignItems: 'center'}}>

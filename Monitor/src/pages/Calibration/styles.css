@@ -96,8 +96,19 @@
     padding: 0 .5rem;
 }
 
-.PipelineNotice + .PipelineNotice {
-    margin-top: -.4rem;
+.PipelineNotice {
+    display: flex;
+    align-items: flex-start;
+    gap: .6rem;
+}
+
+.PipelineNotice .Lines2 {
+    flex: 1;
+    min-width: 0;
+}
+
+.PipelineNotice .LinkButton {
+    flex-shrink: 0;
 }
 
 .Noise {

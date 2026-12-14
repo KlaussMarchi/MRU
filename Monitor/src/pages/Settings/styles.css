@@ -2,6 +2,53 @@
     margin-top: .7rem;
 }
 
+.FaultDetail {
+    margin-top: .35rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ClearedText {
+    flex: 1;
+    min-width: 0;
+    align-self: center;
+    font-size: .76rem;
+    font-weight: 550;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ClearedText.ok { color: var(--green); }
+.ClearedText.bad { color: var(--red); }
+
+/* A ALTURA DO CENÁRIO MAIS LONGO: TROCAR DE CENÁRIO NÃO MEXE NOS CARTÕES DE BAIXO */
+.ScenarioDetail {
+    margin-top: .5rem;
+    height: 6em;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    overflow: hidden;
+}
+
+.SettingsStatus {
+    display: flex;
+    align-items: flex-start;
+    gap: .6rem;
+    margin-top: .6rem;
+}
+
+.SettingsStatus .Lines2 {
+    flex: 1;
+    min-width: 0;
+}
+
+.SettingsStatus .LinkButton {
+    flex-shrink: 0;
+}
+
 .SettingsPage .PageBody {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-content: start;

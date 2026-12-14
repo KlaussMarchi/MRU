@@ -118,7 +118,7 @@
 \end{tikzpicture}\par
 \bloco{13bp}{\tipo{7.5}{10.875}\bfseries\espacado{6}\color{deep}\strut NA FOTO: {\color{purple}1} FONTE CC · {\color{purple}2} COMPUTADOR COM O MRU MONITOR · {\color{purple}3} MRU. O CAMINHO COMPLETO, ETAPA POR ETAPA:\strut\par}
 \bloco{7bp}\hbox to\linewidth{\jornada{1}{Material}{Confira o que precisa estar na~bancada.}{página 2}\hfill\jornada{2}{Ligar o cabo}{Fonte e conversor USB nos fios~certos.}{página 3}\hfill\jornada{3}{Montar na mesa}{MRU em pé, marca X para~boreste.}{página 4}\hfill\jornada{4}{Entrar no app}{Login e conferência da~conexão.}{página 5}}\par
-\bloco{7bp}\hbox to\linewidth{\jornada{5}{Conferir ao vivo}{O MRU transmite e os valores fazem~sentido.}{página 6}\hfill\jornada{6}{Gravar o ensaio}{Modo Calibração, mesa ligada, 5 min 20~s.}{páginas 7 e 8}\hfill\jornada{7}{Salvar e calibrar}{Sessão salva, calibração e certificado.}{páginas 9 a 11}\hfill\jornada{8}{Gravar no MRU}{Produção grava a calibração e~confere.}{página 12}}\par
+\bloco{7bp}\hbox to\linewidth{\jornada{5}{Conferir ao vivo}{O MRU transmite e os valores fazem~sentido.}{página 6}\hfill\jornada{6}{Gravar o ensaio}{MRU e mesa verdes, 5 min 20~s gravando.}{páginas 7 e 8}\hfill\jornada{7}{Salvar e calibrar}{Sessão salva, calibração e certificado.}{páginas 9 a 11}\hfill\jornada{8}{Gravar no MRU}{Produção grava a calibração e~confere.}{página 12}}\par
 \rotulo[14bp]{Quatro regras que valem do começo ao fim}
 \bloco{6bp}\hbox to\linewidth{\regra{images/figuras/regra-1.pdf}{\textbf{\color{ink}Fonte desligada} para mexer em qualquer fio.}\hfill\regra{images/figuras/regra-2.pdf}{\textbf{\color{ink}3 minutos parado} depois de ligar o MRU.}\hfill\regra{images/figuras/regra-3.pdf}{\textbf{\color{ink}Ninguém encosta} na mesa durante o ensaio.}\hfill\regra{images/figuras/regra-4.pdf}{\textbf{\color{ink}Só pare} quando o app disser que o ciclo terminou.}}\par
 \newpage
@@ -150,7 +150,7 @@
     Ligação & Para quê & Velocidade & Onde aparece no app \\
     \textbf{Fonte {\arimo →} MRU} & alimenta o MRU pelos fios branco (+) e vermelho (−) & 16 a 24 V CC & não aparece \\
     \textbf{MRU {\arimo →} conversor {\arimo →} PC} & leva as medições do MRU e os comandos do app & 460800 bps no ensaio & barra do alto de cada tela, \textit{MRU} \\
-    \textbf{Mesa {\arimo →} placa {\arimo →} PC} & leva os ângulos dos encoders da mesa, a referência & 460800 bps & quadro \textit{Referência} da Aquisição \\
+    \textbf{Mesa {\arimo →} placa {\arimo →} PC} & leva os ângulos dos encoders da mesa, a referência & 460800 bps & quadro \textit{Plataforma de referência} da Aquisição \\
 \end{dados}\par
 \newpage
 
@@ -239,7 +239,7 @@
     \legendaUma[9bp]{1}{Digite o~e-mail.}
     \legendaUma{2}{Digite a~senha.}
     \legendaUma{3}{O olho mostra o que foi~digitado.}
-    \legendaUma{4}{\textbf{Entrar}. Com erro aparece~\textit{E-mail ou senha incorretos}.\pequeno{O acesso vale até fechar o~app.}}
+    \legendaUma{4}{\textbf{Entrar}. Com erro aparece~\textit{E-mail ou senha incorretos}.\pequeno{O computador lembra o acesso por 30~dias.}}
 }
 \subtitulo[13bp]{A tela Início}
 \bloco{1bp}{\tipo{9.2}{13.34}\strut O app procura o MRU sozinho em todas as portas, a cada 3 segundos. Não é preciso escolher porta nem clicar em~Conectar.\strut\par}
@@ -267,12 +267,12 @@
 \secao[antes de gravar]{5}{Conferir o MRU ao vivo}
 \p{Clique em \textbf{Monitor} na barra lateral. Em poucos segundos dá para ver se o MRU está~bem.}
 \bloco{5bp}\tela{515.78bp}{images/telas/monitor.png}{%
-    \moldura{0.6719}{0.0256}{0.2578}{0.0256}
+    \moldura{0.6055}{0.0154}{0.3828}{0.0449}
             \moldura{0.1430}{0.0731}{0.6445}{0.5205}
             \moldura{0.7961}{0.0731}{0.1898}{0.3538}
             \moldura{0.7961}{0.4423}{0.1898}{0.1641}
             \moldura{0.1430}{0.6090}{0.6445}{0.3679}
-            \marcador{1}{0.6656}{0.0385}
+            \marcador{1}{0.6016}{0.0385}
             \marcador{2}{0.1484}{0.1795}
             \marcador{3}{0.8000}{0.0795}
             \marcador{4}{0.8000}{0.4487}
@@ -300,58 +300,56 @@
 
 % 7. GRAVAR: PREPARAR
 \secao[preparar]{6}{Gravar o ensaio}
-\p{Abra \textbf{Aquisição}. Três cliques deixam tudo pronto: o modo do MRU, a mesa e a~gravação.}
+\p{Abra \textbf{Aquisição}. O MRU e a mesa aparecem em dois quadros, que ficam verdes quando estão~prontos.}
 \bloco{5bp}%
-\colunasMeio{210bp}{%
-    \tela{210bp}{images/telas/aquisicao-preparar.png}{%
-        \moldura{0.0697}{0.1500}{0.4242}{0.1200}
-            \moldura{0.7364}{0.4433}{0.2030}{0.1000}
-            \moldura{0.7424}{0.8000}{0.1970}{0.0833}
-            \marcador{1}{0.0424}{0.2100}
-            \marcador{2}{0.9818}{0.4900}
-            \marcador{3}{0.9818}{0.8400}
+\colunasMeio{165bp}{%
+    \tela{165bp}{images/telas/aquisicao-preparar.png}{%
+        \moldura{0.0607}{0.0804}{0.4364}{0.1064}
+            \moldura{0.0954}{0.4113}{0.8092}{0.0780}
+            \moldura{0.6647}{0.7447}{0.2399}{0.0780}
+            \marcador{1}{0.0434}{0.1336}
+            \marcador{2}{0.9335}{0.4504}
+            \marcador{3}{0.9335}{0.7837}
     }%
-}{285.78bp}{%
-    \legendaUma[0bp]{1}{Em \textbf{Preparar o MRU}, clique em~\textbf{Calibração}.}
-    \legendaUma{2}{\textbf{Aplicar}. O MRU reinicia no modo de calibração (200 Hz a 460800 bps) e a etiqueta \textbf{AGORA} aparece no quadro em poucos~segundos.}
-    \legendaUma{3}{Em \textbf{Referência}, deixe \textit{Porta automática} e clique em~\textbf{Conectar}.}
+}{320.78bp}{%
+    \legendaUma[0bp]{1}{Em \textbf{O que gravar}, deixe \textbf{Ensaio de~calibração}.}
+    \legendaUma{2}{No quadro \textbf{1 MRU}, clique em \textbf{Pôr no modo calibração}. O MRU reinicia a 200 Hz e 460800 bps e o quadro fica verde em poucos~segundos.}
+    \legendaUma{3}{No quadro \textbf{2 Plataforma de referência}, deixe \textit{Porta automática} e clique em~\textbf{Conectar}.}
 }
-\tituloTela[10bp]{Pronto}{tudo verde e o botão vermelho liberado}
+\tituloTela[10bp]{Pronto}{os dois quadros verdes e o botão vermelho liberado}
 \bloco{3bp}\tela{515.78bp}{images/telas/aquisicao-pronta.png}{%
-    \moldura{0.1547}{0.3115}{0.2250}{0.0256}
-            \moldura{0.1547}{0.7492}{0.2250}{0.2104}
-            \moldura{0.1625}{0.9038}{0.2094}{0.0423}
-            \moldura{0.4125}{0.1282}{0.4688}{0.0244}
-            \marcador{4}{0.1484}{0.3231}
-            \marcador{5}{0.1484}{0.7594}
-            \marcador{6}{0.3781}{0.9244}
-            \marcador{7}{0.4062}{0.1397}
+    \moldura{0.1500}{0.1692}{0.2406}{0.4256}
+            \moldura{0.1500}{0.9103}{0.2406}{0.0538}
+            \moldura{0.4188}{0.1308}{0.4734}{0.0269}
+            \marcador{4}{0.1375}{0.3821}
+            \marcador{5}{0.1375}{0.9372}
+            \marcador{6}{0.4125}{0.1442}
 }\par
-\legendaDuas[9bp]{4}{A mesa aparece \textbf{sincronizado} e a etiqueta fica verde. Se disser \textit{no homing}, espere a mesa~terminar.}{5}{O quadro do pé muda para \textbf{Ensaio de calibração}, referência plataforma. Se disser \textit{Gravação de dados}, falta o modo ou a~mesa.}
-\legendaDuas{6}{Clique em \textbf{Gravar ensaio de calibração}. Deixe \textit{Parar sozinha após}~vazio.}{7}{MRU em linha cheia e mesa tracejada, na mesma cor. A mesa espera no nível, e a pequena diferença entre as linhas é o que a calibração~corrige.}
-\bloco{9bp}\begin{nota}[red]{redsoft}\textbf{Não marque Referência em debug.} Ela aparece quando a mesa não está conectada e serve só para testar o app sem a mesa: o certificado sai como SEM VALIDADE.\end{nota}
+\legendaDuas[9bp]{4}{Os dois quadros verdes, com \textbf{Pronto para o ensaio}. Se a mesa disser \textit{homing}, espere ela~terminar.}{5}{Clique em \textbf{Gravar ensaio de calibração}. Enquanto falta algo, o botão fica apagado e diz em laranja o passo que~falta.}
+\legendaDuas{6}{MRU em linha cheia e mesa tracejada, na mesma cor. A mesa espera no nível, e a pequena diferença entre as linhas é o que a calibração~corrige.}{}{}
+\bloco{9bp}\begin{nota}[red]{redsoft}\textbf{Não marque Sem plataforma: referência em debug.} A caixa fica no quadro da mesa, só funciona com ela desconectada e serve só para testar o app sem a mesa: o certificado sai como SEM VALIDADE.\end{nota}
 \newpage
 
 % 8. GRAVAR: DURANTE
 \secao[durante, 5 min 20 s]{6}{Gravar o ensaio}
 \bloco{0bp}\makebox[\linewidth][c]{\includegraphics{images/figuras/ciclo.pdf}}\par
 \bloco{5bp}\tela{515.78bp}{images/telas/gravando.png}{%
-    \moldura{0.1531}{0.1154}{0.0750}{0.0513}
-            \moldura{0.1531}{0.1769}{0.2281}{0.0385}
-            \moldura{0.1531}{0.2436}{0.2281}{0.0846}
-            \moldura{0.4109}{0.1256}{0.5664}{0.7974}
-            \moldura[boxred]{0.1547}{0.9154}{0.2250}{0.0436}
+    \moldura{0.1500}{0.1205}{0.0727}{0.0603}
+            \moldura{0.1500}{0.1846}{0.2406}{0.2115}
+            \moldura{0.1500}{0.4000}{0.2406}{0.0910}
+            \moldura{0.4156}{0.1256}{0.5648}{0.8000}
+            \moldura[boxred]{0.1500}{0.9103}{0.2406}{0.0538}
             \moldura[boxred]{0.0070}{0.8077}{0.1148}{0.0282}
-            \marcador{1}{0.1461}{0.1436}
-            \marcador{2}{0.1461}{0.1949}
-            \marcador{3}{0.1461}{0.2846}
-            \marcador{4}{0.4109}{0.1256}
-            \marcador{5}{0.1484}{0.9372}
+            \marcador{1}{0.1375}{0.1506}
+            \marcador{2}{0.1375}{0.2904}
+            \marcador{3}{0.1375}{0.4455}
+            \marcador{4}{0.4156}{0.1256}
+            \marcador{5}{0.1375}{0.9372}
             \marcador{6}{0.1266}{0.8218}
 }\par
-\legendaDuas[9bp]{1}{Tempo~gravado.}{2}{Fase atual da mesa: parada, pitch, roll e~repouso.}
+\legendaDuas[9bp]{1}{Tempo~gravado.}{2}{As quatro fases da mesa. A atual fica em destaque com o que falta, e o aviso diz quanto falta para o ciclo~fechar.}
 \legendaDuas{3}{Linhas gravadas do MRU e da mesa, subindo sem parar. \textbf{Perdidas} perto de~zero.}{4}{MRU (linha cheia) e mesa (tracejada) quase~sobrepostos.}
-\legendaDuas{5}{\textbf{Parar gravação} só depois de~\textit{Ciclo completo: já pode parar}.}{6}{Gravando: o aviso fica na barra lateral em qualquer~tela.}
+\legendaDuas{5}{\textbf{Parar gravação} só depois de \textit{Ciclo completo}. Antes disso o app pede~confirmação.}{6}{Gravando: o aviso fica na barra lateral em qualquer~tela.}
 \subtitulo[10bp]{Confira nos primeiros 2 minutos}
 \bloco{4bp}\makebox[\linewidth][c]{\includegraphics{images/figuras/confira.pdf}}\par
 \bloco{8bp}%
@@ -363,6 +361,7 @@
     \tipo{8.8}{12.76}%
     \marca{Se o app ou o computador cair, nada se perde até o último segundo: a gravação volta na Aquisição como \textit{não salva}, com o botão~\textbf{Abrir}.}
 }
+\bloco{12bp}\begin{nota}[teal]{tealsoft}\textbf{Só para registrar dados, sem calibrar.} Em \textit{O que gravar}, escolha \textbf{Registro de dados}. A mesa não é usada e o MRU grava no modo em que estiver, ou no que você escolher na lista \textbf{Modo} do quadro dele, sem limite de tempo, até você clicar em \textbf{Parar}. Se preferir, o quadro \textbf{Duração} para a gravação sozinha depois das horas e dos minutos que você~digitar.\end{nota}
 \newpage
 
 % 9. SALVAR
@@ -372,31 +371,31 @@
 \colunas{222bp}{%
     \tituloTela{Salvar}{confira os números e salve}
     \bloco{3bp}\tela{222bp}{images/telas/salvar.png}{%
-        \moldura{0.0426}{0.0224}{0.6213}{0.1986}
-            \moldura{0.0426}{0.2266}{0.6213}{0.0420}
-            \moldura{0.0426}{0.8056}{0.6213}{0.0420}
-            \moldura{0.0426}{0.8797}{0.6213}{0.0420}
-            \moldura{0.4468}{0.9343}{0.2128}{0.0448}
-            \marcador{1}{0.0255}{0.0308}
-            \marcador{2}{0.0255}{0.2476}
-            \marcador{3}{0.0255}{0.8266}
-            \marcador{4}{0.0255}{0.9007}
-            \marcador{5}{0.6766}{0.9566}
+        \moldura{0.0553}{0.0210}{0.6553}{0.2000}
+            \moldura{0.0553}{0.2238}{0.6553}{0.0517}
+            \moldura{0.0553}{0.8042}{0.6553}{0.0503}
+            \moldura{0.0553}{0.8769}{0.6553}{0.0503}
+            \moldura{0.4872}{0.9315}{0.2277}{0.0517}
+            \marcador{1}{0.0255}{0.0336}
+            \marcador{2}{0.0255}{0.2497}
+            \marcador{3}{0.0255}{0.8294}
+            \marcador{4}{0.0255}{0.9021}
+            \marcador{5}{0.7170}{0.9573}
     }\par
 }{222bp}{%
     \tituloTela{Salva}{a sessão já está na pasta}
     \bloco{3bp}\tela{222bp}{images/telas/salva.png}{%
-        \moldura{0.0426}{0.0755}{0.6213}{0.0448}
-            \moldura{0.0426}{0.1259}{0.6213}{0.1231}
-            \moldura{0.4170}{0.9399}{0.2447}{0.0392}
-            \moldura{0.0532}{0.9399}{0.1553}{0.0392}
-            \marcador{6}{0.0255}{0.0979}
+        \moldura{0.0553}{0.0783}{0.6553}{0.0476}
+            \moldura{0.0553}{0.1301}{0.6553}{0.1217}
+            \moldura{0.4638}{0.9413}{0.2468}{0.0392}
+            \moldura{0.1000}{0.9413}{0.1596}{0.0392}
+            \marcador{6}{0.0255}{0.1007}
             \marcador{7}{0.0255}{0.1874}
-            \marcador{8}{0.6766}{0.9594}
-            \marcador{9}{0.0255}{0.9594}
+            \marcador{8}{0.7170}{0.9608}
+            \marcador{9}{0.0255}{0.9608}
     }\par
 }
-\legendaDuas[9bp]{1}{Duração de pelo menos \textbf{5:20}, linhas do MRU e da mesa e o ciclo da~plataforma.}{2}{Avisos amarelos. Poucos pacotes perdidos são normais e não impedem a~calibração.}
+\legendaDuas[9bp]{1}{Duração de pelo menos \textbf{5:20}, linhas do MRU e da mesa e o ciclo da plataforma~\textit{completo}.}{2}{Avisos amarelos. Poucos pacotes perdidos são normais e não impedem a~calibração.}
 \legendaDuas{3}{Nome da sessão: a data e a hora. Pode trocar por um nome~seu.}{4}{Pasta: a padrão é a de Documentos. \textbf{Escolher…}~muda.}
 \legendaDuas{5}{\textbf{Salvar sessão}. Leva alguns~segundos.}{6}{Onde a sessão~ficou.}
 \legendaDuas{7}{\textbf{data.csv} gerado, com as amostras paradas e a taxa. Sem ele não há~calibração.}{8}{\textbf{Calibrar esta sessão} abre a Calibração com ela~escolhida.}
@@ -443,27 +442,28 @@
     \textbf{Conectar} ou \textbf{Sincronizar} & \cod{\$ackoneledge!} · \cod{\$status!} · \cod{\$stream\_start!} & Responde, diz em que etapa está e começa a~transmitir \\
     \textbf{Gravar ensaio de calibração} & \cod{\$motion\_start!} & 20 s parada, depois pitch, roll e repouso em~ciclo \\
     \textbf{Parar gravação} & \cod{\$motion\_stop!} & Volta ao nível e espera o próximo~ensaio \\
-    Aviso \cod{\$HOMED!} ou \cod{\$FAULT} & \cod{\$status!} & A etiqueta da plataforma na Aquisição se~atualiza \\
+    \textbf{Refazer o homing}, na mesa em falha & \cod{\$home!} & Procura os fins de curso, volta ao nível e avisa~\cod{\$HOMED!} \\
+    Aviso \cod{\$HOMED!} ou \cod{\$FAULT} & \cod{\$status!} & O quadro da plataforma na Aquisição se~atualiza \\
 \end{dados}\par
-\bloco{10bp}\begin{nota}[amber]{ambersoft}\textbf{A gravação só começa com a mesa pronta.} Se a plataforma estiver no homing ou parada num fim de curso, ela recusa o \cod{\$motion\_start!}, o app avisa \textit{a plataforma não começou o ensaio} e nada é gravado. Espere o homing terminar ou confira a mesa. O datasheet da Plataforma de Referência explica cada~estado.\end{nota}
+\bloco{10bp}\begin{nota}[amber]{ambersoft}\textbf{A gravação só começa com a mesa pronta.} O botão vermelho só libera com o quadro da mesa verde. Se mesmo assim a plataforma estiver no homing ou parada num fim de curso, ela recusa o \cod{\$motion\_start!}, o app avisa \textit{a plataforma não começou o ensaio} e nada é gravado. Espere o homing terminar ou confira a mesa. O datasheet da Plataforma de Referência explica cada~estado.\end{nota}
 \newpage
 
 % 10. CALIBRAR
 \secao[calibrar]{7}{Salvar e calibrar}
 \bloco{0bp}\tela{515.78bp}{images/telas/calibracao.png}{%
-    \moldura{0.1539}{0.1269}{0.1406}{0.0513}
-            \moldura{0.3250}{0.1538}{0.4422}{0.4615}
-            \moldura{0.3250}{0.7244}{0.3445}{0.0321}
-            \moldura{0.3250}{0.7910}{0.4422}{0.1192}
-            \moldura{0.6812}{0.7269}{0.0859}{0.0436}
-            \moldura{0.7969}{0.1269}{0.1789}{0.0513}
+    \moldura{0.1523}{0.1244}{0.1438}{0.0564}
+            \moldura{0.3250}{0.1538}{0.4422}{0.4103}
+            \moldura{0.3234}{0.7026}{0.3484}{0.0346}
+            \moldura{0.3234}{0.7705}{0.4453}{0.1231}
+            \moldura{0.6797}{0.7051}{0.0891}{0.0487}
+            \moldura{0.7953}{0.1244}{0.1820}{0.0564}
             \moldura{0.7969}{0.6667}{0.1789}{0.2526}
-            \moldura{0.7969}{0.9231}{0.1789}{0.0372}
+            \moldura{0.7953}{0.9205}{0.1820}{0.0423}
             \marcador{1}{0.1484}{0.1333}
             \marcador{2}{0.3250}{0.1667}
-            \marcador{3}{0.3195}{0.7397}
-            \marcador{4}{0.3195}{0.8487}
-            \marcador{5}{0.7641}{0.7333}
+            \marcador{3}{0.3195}{0.7199}
+            \marcador{4}{0.3195}{0.8321}
+            \marcador{5}{0.7656}{0.7115}
             \marcador{6}{0.7914}{0.1333}
             \marcador{7}{0.7914}{0.6795}
             \marcador{8}{0.7914}{0.9423}
@@ -527,15 +527,15 @@
 % 12. PROBLEMAS
 \secao[diagnóstico]{!}{Quando algo dá errado}
 \p{As cores dizem o estado do MRU e da mesa em todas as telas, na barra do alto e no pé da barra~lateral.}
-\bloco{6bp}\hbox to\linewidth{\estado{dotok}{Verde}{Sincronizado e transmitindo. Pode seguir.}\hfill\estado{dotwarn}{Âmbar}{Procurando, sincronizando ou reiniciando. Espere alguns segundos.}\hfill\estado{boxred}{Vermelho}{Algo impede o trabalho. A faixa no alto diz o quê.}}\par
-\p[10bp]{Em qualquer tela, a faixa no alto diz o problema mais grave e como resolver. Exemplo com o stream~parado:}
+\bloco{6bp}\hbox to\linewidth{\estado{dotok}{Verde}{Sincronizado e transmitindo. Pode seguir.}\hfill\estado{dotwarn}{Âmbar}{Procurando, sincronizando ou reiniciando. Espere alguns segundos.}\hfill\estado{boxred}{Vermelho}{Algo impede o trabalho. A faixa no lugar do título diz o quê.}}\par
+\p[10bp]{Em qualquer tela, a faixa que aparece no lugar do título diz o problema mais grave e como resolver. Exemplo com o stream~parado:}
 \bloco{5bp}\tela{515.78bp}{images/telas/faixa.png}{%
-    \moldura{0.0147}{0.6250}{0.2839}{0.2083}
-            \moldura{0.8681}{0.6146}{0.0751}{0.2292}
-            \moldura{0.9496}{0.6250}{0.0394}{0.1875}
-            \marcador{1}{0.0220}{0.7292}
-            \marcador{2}{0.8663}{0.7292}
-            \marcador{3}{0.9698}{0.8542}
+    \moldura{0.0218}{0.2188}{0.7248}{0.3750}
+            \moldura{0.7500}{0.1719}{0.1460}{0.4375}
+            \moldura{0.9010}{0.2500}{0.0755}{0.2969}
+            \marcador{1}{0.0487}{0.7500}
+            \marcador{2}{0.8221}{0.7500}
+            \marcador{3}{0.9379}{0.7500}
 }\par
 \legendaDuas[5bp]{1}{O motivo, em~português.}{2}{O botão que resolve: aqui,~\textbf{Iniciar stream}.}
 \legendaDuas{3}{\textbf{detalhes}: os outros avisos e os eventos do~MRU.}{}{}
@@ -545,8 +545,8 @@
     \textbf{MRU fica em \textit{aguardando}} & Fonte ligada? Meça 16 a 24 V entre o branco e o vermelho. O USB do conversor aparece no Gerenciador de Dispositivos? \\
     \textbf{Porta com ponto de exclamação no Windows} & Falta o driver. Instale pela tela \textbf{Aplicativos} do app. \\
     \textbf{Faixa fala em bytes ilegíveis ou baud} & Na barra do alto, deixe \textit{Baud auto} e clique em \textbf{Conectar}. \\
-    \textbf{Mesa \textit{sem dados} ou \textit{no homing}} & Espere o homing. Confira a fonte da mesa e o USB da placa. \\
-    \textbf{Mesa \textit{em falha}} & Um fim de curso foi acionado. Confira a mesa e envie \cod{\$home!} pelo terminal da~plataforma. \\
+    \textbf{Mesa \textit{sem dados} ou em \textit{homing}} & Espere o homing. Confira a fonte da mesa e o USB da placa. \\
+    \textbf{Mesa \textit{em falha}} & Um fim de curso foi acionado. Confira a mesa e clique em \textbf{Refazer o homing} no quadro da~plataforma. \\
     \textbf{Linhas do MRU não seguem as da mesa} & Marca X fora do boreste (página 4). Pare, corrija e grave de novo. \\
     \textbf{Muitos pacotes perdidos ao salvar} & Confira o cabo e os bornes do conversor e grave de novo. \\
     \textbf{Calibração parou com erro} & Leia a mensagem. \textit{Python incompleto}: em Ajustes, \textbf{Instalar ambiente}. \\

@@ -11,7 +11,7 @@ import { call, formatDuration, formatNumber, getRawFactor, LAYOUTS, MODELS } fro
 import './styles.css'
 
 const FLOW = [
-    {path: '/Acquisition', icon: faCircleDot, title: 'Aquisição', text: 'Grava o MRU contra a plataforma de referência no modo de calibração.'},
+    {path: '/Acquisition', icon: faCircleDot, title: 'Aquisição', text: 'Grava o ensaio do MRU na plataforma de referência, ou dados do MRU sem limite de tempo.'},
     {path: '/Calibration', icon: faFlask, title: 'Calibração', text: 'Filtros, correção, atitude, heave e braço, com certificado em PDF.'},
     {path: '/Production', icon: faIndustry, title: 'Produção', text: 'Grava a calibração pela serial e deixa o MRU transmitindo ao ligar.'}
 ]
@@ -26,8 +26,8 @@ const TOOLS = [
 const GUIDES = [
     {title: 'Calibrar um MRU', steps: [
         'Monte o MRU na plataforma na posição em que vai operar e grave o align em Dispositivo; desligue e ligue o MRU.',
-        'Em Aquisição, no quadro Preparar o MRU, escolha Calibração, clique em Aplicar e espere sincronizar. Conecte a plataforma de referência (460800 bps) e espere o homing terminar.',
-        'Inicie a gravação: a plataforma fica parada 20 s e depois alterna pitch, roll e repouso. Grave pelo menos 320 s.',
+        'Em Aquisição, escolha Ensaio de calibração. No passo 1, clique em Pôr no modo calibração. No passo 2, conecte a plataforma de referência e espere o homing terminar.',
+        'Clique em Gravar ensaio de calibração: a plataforma fica parada 20 s e depois faz pitch, roll e repouso. Pare quando o app disser Ciclo completo, depois de 5:20.',
         'Pare, salve a sessão e clique em "Calibrar esta sessão". Escolha a estratégia e rode o pipeline.',
         'Confira as métricas e o certificado e envie a calibração ao MRU em Produção.'
     ]},
@@ -41,7 +41,7 @@ const GUIDES = [
     {title: 'Sem MRU por perto', steps: [
         'Em Ajustes, ligue "Simular MRU" e escolha o movimento: sobre a plataforma, navio em ondas ou parado.',
         'As portas SIM0 (MRU) e SIM1 (plataforma) entram nas listas e na busca automática; o MRU simulado responde como o firmware v1.1.0.',
-        'Em Aquisição, aplique o modo Calibração, conecte a plataforma simulada e grave 320 s.',
+        'Em Aquisição, escolha Ensaio de calibração, ponha o MRU simulado no modo calibração, conecte a plataforma simulada e grave o ciclo de 5:20.',
         'Salve, calibre e envie o pacote ao MRU simulado em Produção: o fluxo é o mesmo do aparelho de verdade.',
         'Para ver o diagnóstico funcionar, escolha uma falha simulada em Ajustes: Kernel mudo, checksum, reinícios, atualização que falha.'
     ]},

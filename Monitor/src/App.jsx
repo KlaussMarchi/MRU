@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { HashRouter, Routes, Route } from 'react-router-dom'
 import { GlobalProvider } from './contexts/GlobalContext'
+import { getStored } from './utils'
 import { DeviceProvider } from './contexts/DeviceContext'
 import SideBar from './components/SideBar'
 import HomePage from './pages/Home'
@@ -15,8 +16,15 @@ import AppsPage from './pages/Apps'
 import LoginPage from './pages/Login'
 
 
+// LEMBRADO NESTE PC ATÉ O until QUE O LOGIN GRAVOU: PASSADO DELE, O APP PEDE O ACESSO DE NOVO
+function getAccess(){
+    const access = getStored('access', null)
+    return access?.until > Date.now() ? access.user : null
+}
+
+
 export default function App(){
-    const [user, setUser] = useState(sessionStorage.getItem('access'))    // VALE ATÉ FECHAR A JANELA: RECARREGAR NÃO PEDE DE NOVO
+    const [user, setUser] = useState(() => getAccess())
 
     if(!user)
         return <LoginPage onLogin={setUser}/>

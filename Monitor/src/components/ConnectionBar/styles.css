@@ -1,24 +1,49 @@
 .ConnectionBar {
     display: flex;
     align-items: center;
-    gap: .45rem;
+    gap: .35rem;
+    height: 2.5rem;
+    padding: 0 .25rem 0 .35rem;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+    width: clamp(34rem, 38vw, 42rem);    /* A MESMA EM TODO ESTADO: O CABEÇALHO NÃO MEXE QUANDO A CONEXÃO MUDA */
+    flex-shrink: 0;
     min-width: 0;
-    justify-content: flex-end;
 }
 
 .ConnectionBar .BarSelect {
-    width: clamp(9rem, 13vw, 14rem);
+    width: clamp(8.6rem, 11vw, 12rem);
     flex-shrink: 0;
 }
 
 .ConnectionBar .BarSelect.narrow {
-    width: 7.6rem;
+    width: 7rem;
+}
+
+.ConnectionBar .Picker {
+    height: 1.95rem;
+    border-color: transparent;
+}
+
+.ConnectionBar .Picker:hover {
+    border-color: transparent;
+    background: var(--soft);
+}
+
+.ConnectionBar .AsyncButton.small {
+    height: 1.95rem;
+}
+
+.ConnectionBar .LinkButton {
+    flex-shrink: 0;
 }
 
 .ConnectionDetail {
+    flex: 1;
+    min-width: 0;
     color: var(--muted);
     font-size: .78rem;
-    max-width: 19rem;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;

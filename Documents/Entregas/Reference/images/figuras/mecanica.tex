@@ -20,18 +20,20 @@
     \fill[ink!60] (118, -49) rectangle (132, -59) (118, -181) rectangle (132, -191);
     \fill[ink!80, rounded corners=1.5bp] (12, -96) rectangle (30, -112);
     \draw[ink!80, line width=1.4bp] (30, -108) -- (37, -116);
-    \fill[purple, rounded corners=2bp] (215, -112) rectangle (227, -128);
+    \fill[spider] (215, -115) rectangle (220, -125);
+    \fill[purple, rounded corners=2bp] (220, -112) rectangle (232, -128);
     \fill[ink!80, rounded corners=1.5bp] (140, -32) rectangle (156, -48);
     \draw[ink!80, line width=1.4bp] (140, -44) -- (131, -51);
-    \fill[purple, rounded corners=2bp] (117, -191) rectangle (133, -203);
+    \fill[spider] (120, -191) rectangle (130, -196);
+    \fill[purple, rounded corners=2bp] (117, -196) rectangle (133, -208);
     \fill[amber] (48, -127) rectangle (55, -134) (98, -62) rectangle (105, -69);
     \node[inner sep=0, anchor=base west] at (8, -38) {\rot{PROA \color{ink}{\setas↑}}};
     \node[nome, anchor=base west] at (44, -116) {\rotb{\color{pitch}pitch}};
     \node[nome, anchor=base east] at (121, -42) {\rotb{\color{roll}roll}};
     \node[inner sep=0, anchor=south] at (21, -90) {\caixa{30bp}{\centering\rot{motor}}};
-    \node[nome, anchor=south] at (221, -94) {\caixa{38bp}{\centering\rot{encoder}}};
+    \node[nome, anchor=south] at (226, -94) {\caixa{38bp}{\centering\rot{encoder}}};
     \node[inner sep=0, anchor=base west] at (160, -43) {\rot{motor}};
-    \node[inner sep=0, anchor=base west] at (137, -201) {\rot{encoder}};
+    \node[inner sep=0, anchor=base west] at (137, -206) {\rot{encoder}};
     \node[inner sep=0, anchor=base east] at (242, -216) {\rot{BORESTE \color{ink}{\setas→}}};
     \fill[purple] (8, -213) rectangle (14, -219);
     \node[inner sep=0, anchor=base west] at (17, -219) {\rot{encoder}};
@@ -39,39 +41,48 @@
     \node[inner sep=0, anchor=base west] at (61, -219) {\rot{motor}};
     \fill[amber] (86, -213) rectangle (92, -219);
     \node[inner sep=0, anchor=base west] at (95, -219) {\rot{fim de curso}};
+    \fill[spider] (138, -213) rectangle (144, -219);
+    \node[inner sep=0, anchor=base west] at (147, -219) {\rot{acoplamento}};
 
     % UM EIXO EM CORTE
     \node[texto] at (268, 0) {\painel{Um eixo, em corte}};
     \fill[zebra, rounded corners=4bp] (268, -24) rectangle (515.78, -222);
     % MOTOR DE PASSO, POLIA PEQUENA, CORREIA E POLIA GRANDE NO EIXO
-    \fill[ink!80, rounded corners=2bp] (280, -150) rectangle (318, -188);
-    \fill[ink!55] (318, -162) rectangle (326, -176);
-    \fill[ink!65] (326, -158) rectangle (334, -180);
-    \fill[ink!65] (322, -84) rectangle (338, -134);
-    \draw[ink, line width=1bp] (330, -158) -- (330, -134) (334, -158) -- (338, -134) (326, -158) -- (322, -134);
-    % EIXO, MANCAIS E QUADRO
-    \fill[black!35] (338, -105) rectangle (478, -113);
-    \fill[ink!60] (350, -92) rectangle (362, -126);
-    \fill[ink!60] (440, -92) rectangle (452, -126);
-    \draw[line, line width=4bp] (356, -126) -- (356, -150) (446, -126) -- (446, -150);
-    \fill[line] (344, -150) rectangle (458, -156);
-    \fill[metal] (378, -40) rectangle (424, -105);
-    \fill[metal] (378, -113) rectangle (424, -122);
+    \fill[ink!80, rounded corners=2bp] (276, -150) rectangle (314, -188);
+    \fill[ink!55] (314, -162) rectangle (322, -176);
+    \fill[ink!65] (322, -158) rectangle (330, -180);
+    \fill[ink!65] (318, -84) rectangle (334, -134);
+    \draw[ink, line width=1bp] (326, -158) -- (326, -134) (330, -158) -- (334, -134) (322, -158) -- (318, -134);
+    % EIXO DE Ø25 COM A PONTA REBAIXADA A Ø14, MANCAIS, QUADRO E O APOIO QUE TAMBÉM SEGURA O ENCODER
+    \fill[black!35] (334, -105) rectangle (428, -113);
+    \fill[black!35] (428, -106.5) rectangle (442, -111.5);
+    \fill[ink!60] (340, -92) rectangle (352, -126);
+    \fill[ink!60] (412, -92) rectangle (424, -126);
+    \draw[line, line width=4bp] (346, -126) -- (346, -150) (418, -126) -- (418, -150) (482, -90) -- (482, -150);
+    \fill[line] (336, -150) rectangle (484, -156);
+    \fill[metal] (362, -40) rectangle (402, -105);
+    \fill[metal] (362, -113) rectangle (402, -122);
     % CAME E FIM DE CURSO
-    \fill[ink!45] (400, -113) -- (410, -113) -- (416, -132) -- (394, -132) -- cycle;
-    \fill[amber] (398, -140) rectangle (412, -150);
-    % ACOPLAMENTO E ENCODER COM O DISCO E OS DOIS LEITORES
-    \draw[ink!70, line width=1bp] (478, -103) -- (484, -115) -- (488, -103) -- (492, -115);
-    \fill[purple, rounded corners=2.5bp] (492, -86) rectangle (510, -132);
-    \fill[white] (499, -92) rectangle (503, -126);
-    \foreach \y in {-94, -98, ..., -126} \fill[purple] (499, \y) rectangle (503, \y - 1.6);
+    \fill[ink!45] (377, -113) -- (387, -113) -- (393, -132) -- (371, -132) -- cycle;
+    \fill[amber] (375, -140) rectangle (389, -150);
+    % ACOPLAMENTO ELÁSTICO: AS GARRAS DOS DOIS CUBOS SE ALTERNAM COM A ESTRELA ENTRE ELAS, UM PARAFUSO DE APERTO POR CUBO
+    \fill[spider] (450, -97) rectangle (462, -121);
+    \fill[ink!25] (436, -96) rectangle (450, -122) (450, -96) rectangle (459, -101) (450, -117) rectangle (459, -122);
+    \fill[ink!25] (462, -96) rectangle (476, -122) (453, -105) rectangle (462, -113);
+    \fill[ink!80] (443, -100.5) circle (1.8bp) (469, -117.5) circle (1.8bp);
+    % EIXO DE Ø6 PELO SUPORTE ATÉ O ENCODER, COM O DISCO
+    \fill[black!35] (476, -107.5) rectangle (484, -110.5);
+    \fill[purple, rounded corners=2.5bp] (484, -86) rectangle (502, -132);
+    \fill[white] (491, -92) rectangle (495, -126);
+    \foreach \y in {-94, -98, ..., -126} \fill[purple] (491, \y) rectangle (495, \y - 1.6);
     % RÓTULOS
-    \node[inner sep=0, anchor=north] at (299, -192) {\caixa{56bp}{\centering\rot{motor de passo}}};
-    \node[inner sep=0, anchor=east] at (318, -110) {\caixa{44bp}{\raggedleft\rot{correia\\e polia}}};
-    \node[inner sep=0, anchor=south] at (401, -36) {\rot{quadro}};
-    \node[inner sep=0, anchor=north] at (356, -160) {\rot{mancal}};
-    \node[inner sep=0, anchor=north] at (446, -160) {\rot{mancal}};
-    \node[inner sep=0, anchor=north] at (405, -176) {\caixa{80bp}{\centering\rot{came e fim de curso NF nos dois extremos}}};
-    \node[inner sep=0, anchor=south] at (485, -82) {\caixa{56bp}{\centering\rot{encoder no eixo, 1:1}}};
-    \node[inner sep=0, anchor=north] at (490, -138) {\caixa{56bp}{\centering\rot{disco de 5000 fendas · A e B}}};
+    \node[inner sep=0, anchor=north] at (295, -192) {\caixa{56bp}{\centering\rot{motor de passo}}};
+    \node[inner sep=0, anchor=east] at (314, -110) {\caixa{44bp}{\raggedleft\rot{correia\\e polia}}};
+    \node[inner sep=0, anchor=south] at (382, -36) {\rot{quadro}};
+    \node[inner sep=0, anchor=north] at (346, -160) {\rot{mancal}};
+    \node[inner sep=0, anchor=north] at (418, -160) {\rot{mancal}};
+    \node[inner sep=0, anchor=north] at (382, -176) {\caixa{80bp}{\centering\rot{came e fim de curso NF nos dois extremos}}};
+    \node[inner sep=0, anchor=south] at (432, -90) {\caixa{30bp}{\centering\rot{ponta\\Ø14}}};
+    \node[inner sep=0, anchor=north] at (456, -127) {\caixa{50bp}{\centering\rot{acoplamento\\elástico}}};
+    \node[inner sep=0, anchor=south] at (493, -82) {\caixa{50bp}{\centering\rot{encoder de\\5000 fendas,\\eixo Ø6}}};
 \end{tikzpicture}

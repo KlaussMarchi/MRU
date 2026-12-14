@@ -135,6 +135,15 @@ export default function CalibrationPage(){
     const selected = library.find(item => item.path == chosen)
     const info     = current?.info
     const debug    = info?.reference == 'debug'
+    const finished = job && job.status != 'running'
+
+    // UMA LINHA SÓ, SEMPRE NO MESMO LUGAR: O QUE MAIS IMPORTA AGORA, SEM EMPURRAR A PRÉVIA QUANDO MUDA
+    const notice = error                            ? {tone: 'bad', text: error} :
+                   finished && job.status == 'done' ? {tone: 'ok', text: `Calibração concluída em ${formatDuration((job.finished ?? job.started) - job.started)}: o pacote está selecionado ao lado.`} :
+                   finished                         ? {tone: job.status == 'cancelled' ? '' : 'bad', text: job.status == 'cancelled' ? 'Pipeline cancelado.' : `O pipeline parou: ${job.error}`} :
+                   missing                          ? {tone: 'warn', text: `Python ${settings.python}: ${python.error ?? `faltam ${python.missing.join(', ')}`}. Ajuste em Ajustes.`} :
+                   debug                            ? {tone: 'info', text: 'Referência em debug: a calibração roda inteira, mas compara o MRU com ele mesmo e o certificado sai marcado.'} :
+                                                      {tone: '', text: 'Confira a estratégia, o número de série e a montagem e clique em Calibrar.'}
 
     return (
         <Page title='Calibração' subtitle='Escolha o ensaio, calibre e confira o resultado: o pacote sai com certificado e segue para a Produção' className='CalibrationPage'>
@@ -150,7 +159,7 @@ export default function CalibrationPage(){
                 <div className='List'>
                     {sessions.length == 0 && (
                         <div className='Empty'>
-                            <span>Nenhuma sessão de calibração. Na Aquisição, prepare o MRU em Calibração e conecte a referência.</span>
+                            <span>Nenhuma sessão de calibração. Na Aquisição, grave um Ensaio de calibração com a plataforma conectada.</span>
                             <AsyncButton small text='Gravar em Aquisição' variant='light' onClick={() => navigate('/Acquisition')}/>
                         </div>
                     )}
@@ -172,7 +181,7 @@ export default function CalibrationPage(){
                     {info?.data && <span className='hint'>{info.data.toLocaleString('pt-BR')} amostras · {info.rate} Hz · {formatDuration(info.duration)} · {((preview?.still ?? 0) * 100).toFixed(0)}% parado</span>}
                 </div>
 
-                {preview === false && <div className='Notice warn'>Esta pasta não é um ensaio de calibração (não tem data.csv). Na Aquisição, prepare o MRU em Calibração e conecte a referência.</div>}
+                {preview === false && <div className='Notice warn'>Esta pasta não é um ensaio de calibração (não tem data.csv). Na Aquisição, grave um Ensaio de calibração com a plataforma conectada.</div>}
                 {current && preview !== false && <StaticChart unit='°' data={preview?.angles} lines={LINES}/>}
                 {!current && <div className='Empty'>A prévia mostra os ângulos do MRU contra os da referência. Os eixos do MRU ainda são os do Kernel: o Format os reordena.</div>}
                 {info?.warnings?.filter(warning => !warning.startsWith('referência em debug')).map((warning, index) => <div key={index} className='Notice warn' style={{marginTop: '.5rem'}}>{warning}</div>)}
@@ -214,16 +223,10 @@ export default function CalibrationPage(){
                     </div>
                 </div>
 
-                {debug && <div className='Notice info PipelineNotice'>Referência em debug: a calibração roda inteira, mas compara o MRU com ele mesmo e o certificado sai marcado.</div>}
-                {missing && <div className='Notice warn PipelineNotice'>Python {settings.python}: {python.error ?? `faltam ${python.missing.join(', ')}`}. Ajuste em Ajustes.</div>}
-                {error && <div className='Notice bad PipelineNotice'>{error}</div>}
-
-                {job && job.status != 'running' && (
-                    <div className={`Notice ${job.status == 'done' ? 'ok' : 'bad'} PipelineNotice`}>
-                        {job.status == 'done' ? `Calibração concluída em ${formatDuration((job.finished ?? job.started) - job.started)}: o pacote está selecionado ao lado.` : job.status == 'cancelled' ? 'Pipeline cancelado.' : `O pipeline parou: ${job.error}`}
-                        <button className='LinkButton' style={{marginLeft: '.6rem'}} onClick={() => clearJob('pipeline')}>ok</button>
-                    </div>
-                )}
+                <div className={`Notice PipelineNotice ${notice.tone}`} title={notice.text}>
+                    <span className='Lines2'>{notice.text}</span>
+                    {finished && <button className='LinkButton' onClick={() => clearJob('pipeline')}>ok</button>}
+                </div>
             </div>
 
             <div className='CalibrationLibrary'>

@@ -184,19 +184,23 @@ No Linux os drivers já vêm no kernel e os botões de instalar ficam desligados
 
 ## 10. Referência em debug (sem a plataforma)
 
-Na Aquisição, com o MRU preparado para calibração e sem a plataforma conectada, a caixa **Referência em debug** deixa
-gravar e calibrar só com o MRU. O `Session` usa como referência os ângulos do próprio MRU (pitch, roll e proa)
+Na Aquisição, no **Ensaio de calibração** e sem a plataforma conectada, a caixa **Sem plataforma: referência em debug**
+do quadro da plataforma deixa gravar e calibrar só com o MRU. O `Session` usa como referência os ângulos do próprio MRU (pitch, roll e proa)
 filtrados sem atraso (Butterworth de 2ª ordem a 2 Hz, ida e volta) e marca a sessão com `reference: debug`. O pipeline
 roda inteiro, mesmo sem trecho parado ou sem balanço, e o pacote sai com `reference: debug` no `calibration.json`; o
 certificado sai com o parecer **SEM VALIDADE** e a marca d'água **DEBUG** por cima da folha, avisando que não atesta a
 calibração.
-Com a plataforma conectada, a referência é sempre a dela.
+Com a plataforma conectada, a referência é sempre a dela, e a caixa se desmarca sozinha: se a plataforma cair depois,
+a gravação não passa a usar o debug sem ninguém ver.
 
 ## 11. Telas
 
 As telas rodam a 60 fps com o gráfico e o terminal a 200 Hz. Sombra em volta de um card com canvas custa caro: o WebKitGTK refaz o borrão a cada quadro, e só isso derrubava o gráfico para 24 fps.
 
-Nenhuma tela rola: cada uma ocupa a janela, e só listas, terminal e painéis longos rolam por dentro. A janela abre em
+Nenhuma tela rola: cada uma ocupa a janela, e só listas, terminal e painéis longos rolam por dentro. Clicar também não
+mexe no resto da tela, como no Sighir Desktop: a faixa do diagnóstico aparece sobre o título, a barra de conexão tem a
+mesma largura em todo estado, avisos, erros e andamento ficam num espaço reservado de duas linhas (`.Lines2`), botões que
+trocam de texto ficam em células de grade, e o passo feito troca o botão por uma faixa da mesma altura. A janela abre em
 modo janela, centrada, com 1600 × 900 (pixels lógicos) ou 92% da área útil da tela, o que for menor; maximizar ou F11
 (tela cheia) ficam com o usuário. A letra escala com o tamanho da janela, então as proporções são as mesmas de 1280 × 720
 a 1920 × 1080; abaixo de 1180 px de largura a barra lateral vira só ícones. O gráfico é um só
@@ -205,10 +209,10 @@ uma cor fixa; a plataforma aparece tracejada na cor da variável do MRU.
 
 | Tela | Para quê |
 |---|---|
-| Login | Abre antes de tudo: e-mail e senha do acesso do polo, conferidos pelo backend (só o hash da senha fica no executável). Vale até fechar a janela. |
+| Login | Abre antes de tudo: e-mail e senha do acesso do polo, conferidos pelo backend (só o hash da senha fica no executável). O computador lembra o acesso por 30 dias contados do login e depois pede de novo. |
 | Início | Horizonte artificial e leituras ao vivo, conexão automática, estado do ambiente, o fluxo Aquisição → Calibração → Produção com o último resultado de cada passo, ferramentas e guias. |
 | Monitor | Gráfico ao vivo, todas as leituras, saúde do stream, resumo de 20 min (Arf, VArf, SHR) e o terminal, aberto ao entrar e recolhível, com o stream na taxa em que chega (o chip *Stream* esconde). |
-| Aquisição | O botão de gravar fica ativo assim que o MRU transmite e grava o que ele transmite. *Preparar o MRU* (opcional) troca o modo (Calibração, Escala, Calibrado, Bruto) e marca o atual com "agora"; *Referência* conecta a plataforma. O cartão do pé diz antes do clique o que vai sair: **gravação de dados** (um `mru.csv` só com as colunas do stream, para monitorar horas ou dias) ou, com o MRU em Calibração (SCALE a 200 Hz) e a plataforma ou a referência em debug, **ensaio de calibração** (a plataforma recebe `$motion_start!`, e a linha do tempo mostra parado → pitch → roll → repouso). A sessão salva leva à Calibração. |
+| Aquisição | Escolhe o que gravar e mostra cada aparelho num quadro numerado, verde quando pronto, âmbar quando espera, vermelho em falha, com a única ação que falta dentro dele e o contorno no passo da vez. **Ensaio de calibração**: quadro 1 do MRU (conectar, *Pôr no modo calibração*, SCALE a 200 Hz) e quadro 2 da plataforma (conectar, homing, *Refazer o homing* em falha, ou a referência em debug); ao gravar, a plataforma recebe `$motion_start!` e a tela mostra as fases parada, pitch, roll e repouso com o que falta, e pede confirmação para parar antes do ciclo de 5:20. **Registro de dados**: grava o que o MRU transmite num `mru.csv`, sem limite de tempo até o clique em Parar ou com horas e minutos para parar sozinha. A lista **Modo** do quadro do MRU vem em modo calibração e troca para Calibrado, Escala ou Bruto com frequência e protocolo, e o botão aparece só quando o MRU ainda não está no modo escolhido; gravar não exige trocar. A sessão salva leva à Calibração. |
 | Calibração | Sessões, prévia, pipeline e a biblioteca de pacotes com o resultado de cada um. Durante o pipeline, uma janela mostra as etapas, a barra, o tempo decorrido e o restante. |
 | Produção | Envia a calibração pela serial (`CL:`, CRC por chave, flash, reinício, conferência) e configura a saída de operação com autostream. |
 | Dispositivo | Identificação do MRU, reiniciar, ver a configuração em JSON, **diagnóstico** com a lista do que está bem e os eventos do MRU desde o boot, e em abas a configuração com um reinício só, a **atualização do firmware** e o align do Kernel, com o terminal largo na mesma tela. |
